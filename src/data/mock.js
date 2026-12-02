@@ -19,6 +19,8 @@ const COLLEGES = {
   Hyderabad: ['CBIT', 'Osmania University', 'VNR VJIET'],
   Jaipur: ['JECRC', 'Manipal Jaipur', 'LNMIIT'],
 };
+// College suggestions for the sign-up form (free text is still allowed). Kept outside the sample data that is cleared on the live site.
+export const COLLEGE_NAMES = [...new Set([...Object.values(COLLEGES).flat(), 'Bennett University', 'Amity University', 'Galgotias University', 'Ramaiah University of Applied Sciences', 'Dayananda Sagar University', 'Presidency University', 'Chitkara University', 'Shoolini University', 'Manipal University Jaipur', 'SRM University', 'Christ University', 'St Joseph’s University', 'MIT World Peace University', 'Symbiosis International University', 'Delhi Technological University', 'Jindal Global University'])].sort();
 const FIRST = ['Aarav', 'Diya', 'Vihaan', 'Isha', 'Reyansh', 'Anika', 'Kabir', 'Meera', 'Arjun', 'Saanvi', 'Rohan', 'Tara', 'Ishaan', 'Kiara', 'Dev', 'Navya', 'Aditya', 'Riya', 'Yash', 'Pooja', 'Neel', 'Zoya', 'Harsh', 'Ira', 'Samar', 'Myra', 'Karan', 'Sia', 'Veer', 'Pranavi', 'Manav', 'Lakshmi', 'Dhruv', 'Aisha', 'Tanay', 'Ritika'];
 const LAST = ['Rao', 'Shetty', 'Iyer', 'Das', 'Khan', 'Menon', 'Patel', 'Nair', 'Gupta', 'Reddy', 'Kulkarni', 'Joshi', 'Sharma', 'Bose', 'Pillai', 'Verma', 'Naidu', 'Singh', 'Desai', 'Chopra'];
 
@@ -99,7 +101,6 @@ export const EVENT_IDEAS = [
   { id: 'ei4', title: 'Campus quiz league', type: 'Competition', effort: 'Medium', people: '80 to 200', budget: '₹2k to ₹6k', hook: 'Team quiz with a leaderboard across departments.' },
   { id: 'ei5', title: 'Letter writing evening', type: 'Culture', effort: 'Low', people: '25 to 70', budget: 'Under ₹1k', hook: 'Appreciation letters, anonymous or signed.' },
   { id: 'ei6', title: 'Inter-college sports day', type: 'Sporting League', effort: 'High', people: '150+', budget: '₹10k+', hook: 'A stepping stone to your Sporting League.' },
-  { id: 'ei7', title: 'Brand activation pop-up', type: 'Branded', effort: 'High', people: '100+', budget: 'Brand funded', hook: 'Pair with a live brief from Branded opportunities.' },
   { id: 'ei8', title: 'Alumni fireside chat', type: 'Learning', effort: 'Medium', people: '50 to 120', budget: 'Under ₹3k', hook: 'Senior Fellows tell the real story.' },
   { id: 'ei9', title: 'Silent disco walk', type: 'Culture', effort: 'Medium', people: '40 to 100', budget: '₹4k to ₹9k', hook: 'The U25 dance, with headphones.' },
   { id: 'ei10', title: 'Portfolio review day', type: 'Learning', effort: 'Low', people: '20 to 60', budget: 'Under ₹1k', hook: 'Designers and creators get feedback from seniors.' },
@@ -147,13 +148,6 @@ export const NOTIFICATIONS = {
   },
 };
 
-export const BRANDED = [
-  { id: 'b1', brand: 'Brew & Bloom Cafe', title: 'Campus coffee takeover', text: 'Run a two-day sampling stall and post 3 stories with the brand tag.', reward: '₹12,000 + certificate', due: inDays(12), spots: 6, taken: 4, tag: 'Activation' },
-  { id: 'b2', brand: 'Northwind Sneakers', title: 'Street style reel contest', text: 'A 30-second reel of campus street style. Best 3 win merch and a feature.', reward: 'Merch + feature', due: inDays(9), spots: 30, taken: 17, tag: 'Content' },
-  { id: 'b3', brand: 'Lumen Mobile', title: 'App install challenge', text: 'Get 150 genuine installs through your club with a referral code.', reward: '₹ per verified install', due: inDays(20), spots: 20, taken: 11, tag: 'Growth' },
-  { id: 'b4', brand: 'Pocket Pantry', title: 'Snack box taste test', text: 'Host a 40-person taste test and share a short feedback report.', reward: '₹6,000 + CV points', due: inDays(15), spots: 10, taken: 3, tag: 'Activation' },
-  { id: 'b5', brand: 'Orbit Audio', title: 'Silent disco pilot', text: 'Co-host a headphone-only dance session. Brand supplies the kit.', reward: 'Kit loan + ₹8,000', due: inDays(28), spots: 5, taken: 1, tag: 'Event' },
-];
 export const CHALLENGES = [
   { id: 'c1', title: 'Cause-led drive', text: 'Run a donation or awareness drive and show it on camera.', due: inDays(-20), state: 'closed', points: 100, brief: 'Daan Utsav, October' },
   { id: 'c3', title: 'Follow-up: 1,000 follower push', text: 'Grow the club page by 250 followers in 21 days with a posting rhythm.', due: inDays(21), state: 'open', points: 200, brief: 'Plaque warm-up' },

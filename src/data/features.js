@@ -59,7 +59,6 @@ const rows = [
   ['journey', '/journey', 'College journey', 'Route', 'team', lead, 'Six semesters, six unlocks'],
   ['milestones', '/milestones', 'Milestones', 'Flag', 'team', lead, 'Plaque tiers and unlocks'],
   ['challenges', '/challenges', 'Challenges', 'Swords', 'team', lead, 'Team challenges with proof'],
-  ['branded', '/branded', 'Branded opportunities', 'Briefcase', 'team', lead, 'Live briefs from brands'],
   ['insight', '/insight', 'Insight form', 'FileText', 'team', 'FO', 'The monthly insight form'],
   ['nominate', '/nominate', 'Nominate your successor', 'BadgeCheck', 'team', 'FT', 'Nominate who takes your position next'],
   ['alumni', '/alumni', 'Alumni connect', 'GraduationCap', 'team', 'F', 'Ask senior Fellows from your college'],

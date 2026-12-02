@@ -1,13 +1,22 @@
 # Under25 Community Dashboard (Campus Fellowship 2026-27)
 
-A role-based, interactive dashboard for the Under25 community. Frontend only: all data is demo data and every
-interaction (RSVPs, tasks, forms, sign-ups, approvals) is saved in the browser's `localStorage`, so it deploys anywhere
-as static files and can be swapped to a real backend later.
+A role-based dashboard for the Under25 community. The site is static files (GitHub Pages) and talks to a Google Apps Script
+backend that stores forms and accounts in a Google Sheet and sends the emails. See [`backend/README.md`](backend/README.md).
 
-## See it right now
+## Two builds
 
-Double-click **`Under25-Dashboard.html`**. It is the whole app in one file (no server needed).
-Live site: https://arnavarora-alt.github.io/FellowshipDashboard/
+| Build | Where | What it is |
+| --- | --- | --- |
+| **Live** (`npm run build`, GitHub Pages) | https://arnavarora-alt.github.io/FellowshipDashboard/ | Real accounts, real emails. No demo logins, no sample people or events. |
+| **Demo** (`npm run dev`, `npm run build:single`) | This PC only | Sample data and one demo login per role, nothing leaves the browser. |
+
+`.env` holds the live backend URL and write token (committed on purpose, the token is only a spam guard). `.env.development` and
+`.env.single` switch demo mode on (`VITE_DEMO=1`) and blank the backend. The demo logins live in `src/data/demo.js` and are removed
+from the live bundle at build time. `Under25-Dashboard.html` (the one-file demo) is built on this PC and is not committed.
+
+To try the live build locally against the fake backend: `npm run mock-sheet`, then
+`VITE_DEMO=0 VITE_SHEET_URL=http://127.0.0.1:8787 VITE_SHEET_TOKEN=test-token npx vite`
+(test accounts such as `fellow-bnmit-01`, password `Test-pass-1234`).
 
 ## Run and build
 
@@ -25,23 +34,19 @@ workflow (`.github/workflows/deploy.yml`) publishes to GitHub Pages on every pus
 
 ## One login, six experiences, plus sign-up
 
-Log in with a user ID and password; the ID decides the experience. The login page lists every demo account and has a
-**New to the community? Sign up!** link.
+Log in with a user ID and password; the account decides the experience. Passwords are checked by the backend (salted and
+hashed), and a signed session lasts 30 days. The first admin account is made with the break-glass key:
 
-| Role | User ID | Password |
-| --- | --- | --- |
-| Under25 Team (admin / backend) | `u25-admin` | `Under25@Admin` |
-| Fellow | `fellow-bnmit` | `Fellow@2026` |
-| Head of Content | `hoc-bnmit` | `Content@2026` |
-| Head of Operations | `hoo-bnmit` | `Events@2026` |
-| Core team member | `core-bnmit` | `Core@2026` |
-| Community member | `member-bnmit` | `Member@2026` |
+```bash
+ADMIN_KEY=... node scripts/account.mjs u25-admin admin "Name" name@example.com
+```
 
-These are demo credentials baked into the bundle. Replace the login with real authentication before going live.
+It prints a generated password once. The same command creates or resets any account (roles: admin, fellow, hoc, hoo, core, community).
+The demo build also lists demo logins on the login page; those exist only in the demo build.
 
 ### Sign-up and approvals
 
-New people give name, college, email, phone and a photo, and pick what they are joining as.
+New people give name, college, city, email and phone, and pick what they are joining as.
 
 | Joining as | Approved by |
 | --- | --- |
@@ -50,8 +55,8 @@ New people give name, college, email, phone and a photo, and pick what they are 
 | Head of Content, Head of Operations | The Fellow of the same college |
 | Fellow | The Under25 admin team |
 
-On approval an ID and password are generated and emailed. There is no mail server in this prototype, so every email lands in the
-**Demo mailbox** (`#/mailbox`, linked from the login page). Wire `sendMail` in `src/store/AppState.jsx` to a real service later.
+On approval an ID and password are generated and emailed from the backend (Google `MailApp`, 400 mails a day). If the email cannot be
+sent, no account is created. In the demo build there is no mail server, so emails land in the **Demo mailbox** (`#/mailbox`).
 
 ## First-login "agent select" entry
 
@@ -113,7 +118,7 @@ still per browser (details in that README).
 All routing and navigation come from one registry: [`src/data/features.js`](src/data/features.js).
 
 - Assign task: Fellow, Head of Content, Head of Operations (and admin).
-- Your team, Team structure, College journey, Milestones, Challenges, Branded opportunities, Need help: Fellow, Head of Content, Head of Operations, Core team.
+- Your team, Team structure, College journey, Milestones, Challenges, Need help: Fellow, Head of Content, Head of Operations, Core team.
 - Fellow only: Playbook (PDF embedded), Drills (embedded), Campus Awards, Campus Agreement, Summit slot request, club recruitment, alumni of their own college.
 - Admin sees every page plus the backend tools: full database (CSV), applications, events and RSVPs, form submissions, credentials log,
   campus agreements, spotlight banners, leadership directory, team calls, Fellow health, analytics, program calendar. `Ctrl K` searches everything.

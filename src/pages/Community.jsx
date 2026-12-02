@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DEMO } from '../data/demo';
+import { api, sheetOn } from '../lib/sheet';
 import Icon from '../components/Icon';
 import { Avatar, Chips, DataTable, Empty, Form, Modal, PageHead, SectionTitle, Stat, Sticker, Tabs, Tag, Tilt } from '../components/ui';
 import { useApp } from '../store/AppState';
@@ -112,7 +114,18 @@ export function Suggestions() {
 
 export function Certificates() {
   const { user, state, addCertRequest, toast } = useApp();
-  const mine = state.certRequests.filter((r) => r.userId === user.id);
+  const localMine = state.certRequests.filter((r) => r.userId === user.id);
+  // On the live site the decisions are made on other devices, so the status is read back from the backend.
+  const [remote, setRemote] = useState([]);
+  useEffect(() => {
+    if (DEMO || !sheetOn()) return undefined;
+    let on = true;
+    const load = () => api('myCerts', {}, { withToken: false }).then((j) => { if (on) setRemote(j.requests.map((r) => ({ ...r, userId: user.id, name: user.name, college: user.college }))); }).catch(() => {});
+    load();
+    const t = setInterval(load, 30000);
+    return () => { on = false; clearInterval(t); };
+  }, [user.id, user.name, user.college, state.certRequests.length]);
+  const mine = DEMO ? localMine : [...remote, ...localMine.filter((l) => !remote.some((r) => r.id === l.id))].sort((a, b) => new Date(b.at) - new Date(a.at));
   const approver = user.role === 'fellow' ? 'the Under25 admin team' : 'your Fellow or the Under25 admin team';
   const get = (r) => {
     const note = (CERT_TYPES.find((t) => t[0] === r.type) || [])[1] || r.type;

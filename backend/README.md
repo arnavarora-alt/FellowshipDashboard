@@ -12,7 +12,7 @@ You need: a Google account. About 10 minutes. No server and no cost.
 2. **Add the script.** In the sheet: *Extensions > Apps Script*. Delete the sample code and paste the whole of
    [`backend/Code.gs`](Code.gs). Click *Save*.
 3. **Set the keys.** In Apps Script: *Project Settings (gear icon) > Script properties > Add script property*:
-   - `ADMIN_KEY`: a long passphrase only admins know. Admins type it on the dashboard to read the sheet.
+   - `ADMIN_KEY`: a long passphrase only you know. It creates the first admin account (`scripts/account.mjs`) and is a fallback for reading the sheet.
    - `WRITE_TOKEN` (optional): any random string. If you set it, also set the same value as `SHEET_TOKEN` (step 5).
      This only blocks casual spam; it is visible in the site's code, so it is not a secret.
 4. **Deploy it.** *Deploy > New deployment > type: Web app*.
@@ -50,20 +50,32 @@ CVs go to a private Drive folder called `Under25 CVs` (PDF or Word, up to 2.5 MB
 Fellowship applications are read straight from the application Google Form (set `APPLICATION_FORM_ID` in Script properties to change it;
 the script owner must be able to open it). Photos are never sent. Teams share Drive links, and those links are in the rows.
 
+## Accounts, sessions and emails
+
+- Accounts live in a hidden `_accounts` tab (tabs starting with `_` are never readable through the API). Passwords are salted and
+  hashed (500 rounds of SHA-256). A wrong password 8 times in 15 minutes locks that ID for a while.
+- `login` returns a session token (`id|expiry|signature`, signed with an auto-created `SESSION_SECRET`, 30 days). Writes, uploads and
+  admin reads need a session.
+- `signup` is public. Community members get their ID and password by email straight away. Other roles wait in `signup-request`
+  until the right person approves (`approvals`, `decideSignup`), using the same rules as the dashboard.
+- `decideCert` approves a certificate request and emails the certificate as an HTML attachment.
+- Emails go out through `MailApp` (daily caps in the script: 300 sign-ups, 400 mails, 200 uploads). If an email cannot be sent, no account is created.
+- Create or reset an account: `ADMIN_KEY=... node scripts/account.mjs <id> <role> "<Name>" <email>` (prints a generated password).
+- **After changing the code** and creating a new version, open the script editor, select `authorize` and press Run once. Google asks the
+  owner to approve any new permission (the first time: sending mail). Until then the live endpoints fail with a permission error.
+
 ## What this does not do yet
 
-- **Approvals and accounts are still per browser.** An admin approving an event, or a Fellow approving a sign-up, is recorded in the
-  sheet but does not yet change what other people see. New accounts are also created in the browser that approves them. To make those
-  work across devices the app needs real accounts and shared state (a proper database or a fuller script).
-- **RSVPs and tasks** are per browser. Spotlight banners are shared through the public `spotlight` tab.
-- **No real emails.** The ID and password email and the certificate email are still the demo mailbox. Apps Script can send mail with `MailApp`; ask if you want it.
+- **Events listed by Fellows, tasks, RSVPs, campus agreements and the partner tag** are still stored per browser. They are written to
+  the sheet for admins but do not change what other people see. Spotlight banners are shared through the public `spotlight` tab.
+- The sheet is the database, so it suits a few thousand people, not many more. Move to a real database if it outgrows that.
 
 ## Security notes
 
-- Anyone can submit a row (the site is public). Rows are capped in size and formula-looking values are stored as text.
-- Reading needs `ADMIN_KEY`. Keep it out of the repo. It is only held in the admin's browser tab (`sessionStorage`).
+- Anyone can submit a sign-up (the site is public). Rows are capped in size and formula-looking values are stored as text.
+- `ADMIN_KEY` is a break-glass key. Keep it out of the repo. Admins normally read the sheet with their own login.
 - The `credentials` tab holds club page passwords in plain text inside your Google account. Restrict who the sheet is shared with.
-- The demo logins on the login page (`u25-admin` and the rest) are still public. Replace them before real use.
+- The demo logins exist only in the local demo build. Earlier public builds contained old demo passwords, treat those as retired.
 
 ## Try it without Google
 

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { DEMO } from '../data/demo';
+import { useLiveStats } from '../lib/useStats';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import Icon from '../components/Icon';
@@ -28,7 +30,7 @@ const QUICK = {
 };
 
 // The four numbers that tell each person where they stand.
-function standingTiles(role, { state, count }) {
+function demoTiles(role, { state, count, user }) {
   const pending = state.applications.filter((a) => a.status === 'pending').length + state.signups.filter((s) => s.status === 'pending').length;
   const done = state.tasks.filter((t) => t.status === 'done').length;
   const open = (id) => state.tasks.filter((t) => t.assignee === id && t.status !== 'done').length;
@@ -42,13 +44,13 @@ function standingTiles(role, { state, count }) {
     { tone: 'yellow', label: 'Posts this month', value: 18, sub: '+4 vs last month', progress: 18 / 24, art: 'arrow-green' },
     { tone: 'orange', label: 'Reach (thousand)', value: 14, suffix: 'k', sub: '+13% in 28 days', progress: 0.7, art: 'shapes-yellow' },
     { tone: 'purple', label: 'Hygiene checks', value: count('check:hygiene:'), suffix: `/${HYGIENE.length}`, sub: 'Eight things every page needs', progress: count('check:hygiene:') / HYGIENE.length, art: 'ok-orange' },
-    { tone: 'green', label: 'Tasks open', value: open('hoc-bnmit'), sub: 'Content tasks waiting for you', art: 'trophy-yellow' },
+    { tone: 'green', label: 'Tasks open', value: open(user.id), sub: 'Content tasks waiting for you', art: 'trophy-yellow' },
   ];
   if (role === 'hoo') return [
     { tone: 'yellow', label: 'Events this month', value: 3, sub: 'Plus 4 planned for December', progress: 3 / 7, art: 'arrow-green' },
     { tone: 'orange', label: 'Total attendance', value: 290, sub: 'Across this month’s events', progress: 0.72, art: 'shapes-yellow' },
     { tone: 'purple', label: 'RSVP to attendance', value: 71, suffix: '%', sub: 'People who RSVP and show up', progress: 0.71, art: 'ok-orange' },
-    { tone: 'green', label: 'Tasks open', value: open('hoo-bnmit'), sub: 'Ops tasks waiting for you', art: 'trophy-yellow' },
+    { tone: 'green', label: 'Tasks open', value: open(user.id), sub: 'Ops tasks waiting for you', art: 'trophy-yellow' },
   ];
   if (role === 'core') return [
     { tone: 'yellow', label: 'Tasks done', value: done, sub: 'Small wins add up', art: 'arrow-green' },
@@ -68,6 +70,22 @@ function standingTiles(role, { state, count }) {
     { tone: 'purple', label: 'Waiting for you', value: pending, sub: 'Applications and sign-ups', art: 'ok-orange' },
     { tone: 'green', label: 'Fellows to check in on', value: HEALTH.filter((h) => h.status === 'MIA').length, sub: 'MIA for two weeks or more', art: 'trophy-yellow' },
   ];
+}
+
+// The live site shows real counts only. Numbers that were samples become 0 until the program has data for them.
+const DYNAMIC = ['Hygiene checks', 'Tasks open', 'Tasks done', 'Events RSVPed'];
+function standingTiles(role, app) {
+  if (DEMO) return demoTiles(role, app);
+  if (role === 'admin') {
+    const { stats } = app;
+    return [
+      { tone: 'yellow', label: 'People in the program', value: stats.people, sub: 'Accounts on the dashboard', art: 'arrow-green' },
+      { tone: 'orange', label: 'Colleges', value: stats.colleges, sub: 'Across all accounts', art: 'shapes-yellow' },
+      { tone: 'purple', label: 'Waiting for you', value: stats.pending, sub: 'Sign-ups and certificates to approve', art: 'ok-orange' },
+      { tone: 'green', label: 'Fellows', value: stats.fellows, sub: 'Approved Fellows on the dashboard', art: 'trophy-yellow' },
+    ];
+  }
+  return demoTiles(role, app).map((t) => (DYNAMIC.includes(t.label) ? t : { ...t, value: 0, progress: t.progress === undefined ? undefined : 0, sub: 'Counts up as your campus grows' }));
 }
 
 const portrait = (leader, size = 'xl') => (
@@ -163,6 +181,7 @@ export function CampusActivity({ college }) {
 export default function Home() {
   const app = useApp();
   const { user, state, setTaskStatus } = app;
+  const liveStats = useLiveStats(user.role);
   const first = user.name.split(' ')[0];
   const now = new Date();
   const myTasks = userTasks(state, user).filter((t) => t.status !== 'done' && !t.locked).slice(0, 4);
@@ -182,7 +201,7 @@ export default function Home() {
         </div>
       </motion.section>
 
-      <StandingTiles tiles={standingTiles(user.role, app)} showJourney={['fellow', 'hoc', 'hoo', 'core'].includes(user.role)} />
+      <StandingTiles tiles={standingTiles(user.role, { ...app, stats: liveStats })} showJourney={['fellow', 'hoc', 'hoo', 'core'].includes(user.role)} />
 
       <Spotlight />
 

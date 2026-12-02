@@ -9,7 +9,7 @@ import Home from './pages/Home';
 import { Updates, UpcomingEvents, OnGround, ListEvent, PlanEvent } from './pages/Events';
 import { Tasks, AssignTask } from './pages/Tasks';
 import { Join, Involve, Suggestions, Certificates, Nominate, Insight, QnA, Alumni } from './pages/Community';
-import { Team, Structure, Journey, Milestones, Challenges, Branded, Help } from './pages/Leadership';
+import { Team, Structure, Journey, Milestones, Challenges, Help } from './pages/Leadership';
 import { ClubPage, Hygiene, ContentIdeas, ContentCal, ClubResources, ContentGuide, DraftRoom, WeeklyHang } from './pages/Club';
 import { EventStats, EventIdeas, EventCal } from './pages/Ops';
 import { Playbook, Drills, Awards, Summit, CollegeStatus, Recruitment, CredForm, CampusAgreement, PartnerNext } from './pages/Fellow';
@@ -24,7 +24,7 @@ const PAGES = {
   awards: Awards, campusagreement: CampusAgreement, partnernext: PartnerNext, recruitment: Recruitment, credform: CredForm,
   contentideas: ContentIdeas, contentcal: ContentCal, clubresources: ClubResources, contentguide: ContentGuide, draftroom: DraftRoom,
   eventstats: EventStats, eventideas: EventIdeas, eventcal: EventCal,
-  team: Team, structure: Structure, journey: Journey, milestones: Milestones, challenges: Challenges, branded: Branded,
+  team: Team, structure: Structure, journey: Journey, milestones: Milestones, challenges: Challenges,
   insight: Insight, nominate: Nominate, alumni: Alumni,
   playbook: Playbook, drills: Drills, weeklyhang: WeeklyHang, qna: QnA,
   join: Join, involve: Involve, workwithus: WorkWithUs, suggestions: Suggestions, certificates: Certificates, help: Help,

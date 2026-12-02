@@ -7,3 +7,6 @@ dist-single
 .claude/
 .agents/
 skills-lock.json
+
+# Local single-file demo copy (contains the demo logins, for the owner's PC only)
+Under25-Dashboard.html

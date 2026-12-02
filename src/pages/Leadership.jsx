@@ -4,7 +4,7 @@ import { Avatar, Chips, ExtLink, Form, Modal, PageHead, Progress, SectionTitle, 
 import { FitBox, PhotoPicker } from '../components/extra';
 import { useApp } from '../store/AppState';
 import { CARE_TEAM, CURRENT_SEM, INCENTIVES, JOURNEY, PLAQUE, ROLE_BLURBS, STRUCTURE } from '../data/content';
-import { BRANDED, CHALLENGES, TEAM_MEMBERS } from '../data/mock';
+import { CHALLENGES, TEAM_MEMBERS } from '../data/mock';
 import { fmtDate, relDay } from '../lib/utils';
 
 export function Team() {
@@ -197,44 +197,6 @@ export function Challenges() {
   );
 }
 
-export function Branded() {
-  const { flag, toggle, user, state, submit } = useApp();
-  const [tag, setTag] = useState('');
-  const [add, setAdd] = useState(false);
-  const extra = state.submissions.filter((s) => s.type === 'mission').map((s) => ({ id: s.id, brand: s.data.brand, title: s.data.title, text: s.data.text, reward: s.data.reward, due: new Date(s.data.due).toISOString(), spots: Number(s.data.spots) || 10, taken: 0, tag: s.data.tag }));
-  const all = [...extra, ...BRANDED];
-  const list = all.filter((b) => !tag || b.tag === tag);
-  return (
-    <>
-      <PageHead title="Branded opportunities" sub="Live briefs from brands with real deadlines. Money, merch and CV points." art="ok-orange" right={user.role === 'admin' ? <button className="btn" onClick={() => setAdd(true)}>List a mission</button> : undefined} />
-      <div className="stack">
-        <Chips options={[...new Set(all.map((b) => b.tag))]} value={tag} onChange={setTag} />
-        <div className="grid g2">
-          {list.map((b) => {
-            const on = flag(`brand:${b.id}`);
-            const taken = b.taken + (on ? 1 : 0);
-            return (
-              <Tilt key={b.id} max={4}>
-                <div className="lift">
-                  <div className="row-between"><Tag tone="purple">{b.tag}</Tag><span className="tiny dim">Due {fmtDate(b.due)} ({relDay(b.due).toLowerCase()})</span></div>
-                  <p className="dim small" style={{ marginTop: 12 }}>{b.brand}</p><h3 style={{ fontSize: 26 }}>{b.title}</h3><p className="small" style={{ margin: '6px 0 12px' }}>{b.text}</p>
-                  <div className="callout" style={{ padding: '8px 12px' }}><Icon name="Wallet" size={18} /><b>{b.reward}</b></div>
-                  <div style={{ margin: '14px 0' }}><Progress value={taken} max={b.spots} /><p className="tiny dim num" style={{ marginTop: 6 }}>{taken} of {b.spots} clubs in</p></div>
-                  <button className={`btn btn-sm ${on ? 'btn-soft' : ''}`} onClick={() => toggle(`brand:${b.id}`)} aria-pressed={on}>{on ? 'Applied' : 'Apply for this brief'}</button>
-                </div>
-              </Tilt>
-            );
-          })}
-        </div>
-      </div>
-      <Modal open={add} onClose={() => setAdd(false)} title="List a mission">
-        <Form submitLabel="Publish mission" fields={[{ name: 'brand', label: 'Brand', required: true }, { name: 'title', label: 'Mission title', required: true }, { name: 'text', label: 'Brief', type: 'textarea', required: true }, { name: 'reward', label: 'Reward', required: true }, { name: 'due', label: 'Deadline', type: 'date', required: true }, { name: 'spots', label: 'Spots', type: 'number', default: '10' }, { name: 'tag', label: 'Type', type: 'select', options: ['Activation', 'Content', 'Growth', 'Event'], required: true }]}
-          onSubmit={(v) => { submit('mission', v, 'Mission is live for Fellows.'); setAdd(false); }} />
-      </Modal>
-    </>
-  );
-}
-
 export function Help() {
   const { submit, toast } = useApp();
   const [q, setQ] = useState('');
@@ -246,7 +208,7 @@ export function Help() {
       <div className="stack">
         <div className="split">
           <div className="card"><h3 style={{ marginBottom: 12 }}>Send us a note</h3>
-            <Form submitLabel="Send to Under25 Care" fields={[{ name: 'topic', label: 'What do you need help with?', type: 'select', options: ['Management is not on board', 'My team has gone quiet', 'Event planning', 'Club page and content', 'Brand opportunity', 'Something else'], required: true }, { name: 'text', label: 'Tell us more', type: 'textarea', required: true }]} onSubmit={(v, reset) => { submit('help', v, 'Sent. Someone from Care will reply soon.'); reset(); }} /></div>
+            <Form submitLabel="Send to Under25 Care" fields={[{ name: 'topic', label: 'What do you need help with?', type: 'select', options: ['Management is not on board', 'My team has gone quiet', 'Event planning', 'Club page and content', 'Something else'], required: true }, { name: 'text', label: 'Tell us more', type: 'textarea', required: true }]} onSubmit={(v, reset) => { submit('help', v, 'Sent. Someone from Care will reply soon.'); reset(); }} /></div>
           <div className="card"><h3>Quick answers</h3>
             {[['Management is pushing back', 'Use the pitch deck and the Community Agreement. If it still stalls, we can join a meeting with them.'], ['A teammate went quiet', 'Reach out warmly within days. Check in, do not chase.'], ['Not sure what is allowed at events', 'Check Event guidelines. Under25 is alcohol-free, smoke-free and drug-free.']].map(([a, b]) => <div className="list-row" key={a} style={{ alignItems: 'flex-start' }}><Icon name="Info" style={{ color: 'var(--accent-text)', flex: 'none' }} /><div><b>{a}</b><p className="dim small">{b}</p></div></div>)}
           </div>

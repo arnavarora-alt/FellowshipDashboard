@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { Chips, Empty, Form, PageHead, SectionTitle, Tabs, Tag, Avatar } from '../components/ui';
 import { useApp, allEvents } from '../store/AppState';
-import { USERS } from '../data/roles';
+import { LOGINS } from '../data/demo';
 import { fmtDate, relDay, daysFrom } from '../lib/utils';
 import { inDays } from '../data/mock';
 import { userTasks } from '../lib/tasks';
@@ -43,7 +43,7 @@ export function Tasks() {
   const mine = userTasks(state, user);
   const list = mine.filter((t) => !filter || t.status === filter).sort((a, b) => Number(!!a.locked) - Number(!!b.locked) || new Date(a.due) - new Date(b.due));
   const sentByMe = state.tasks.filter((t) => t.by === user.name && t.assignee !== user.id);
-  const nameOf = (id) => USERS.find((u) => u.id === id)?.name || state.accounts.find((a) => a.id === id)?.name || id;
+  const nameOf = (id) => LOGINS.find((u) => u.id === id)?.name || state.accounts.find((a) => a.id === id)?.name || id;
   return (
     <>
       <PageHead title="Tasks and deadlines" sub={user.role === 'admin' ? 'Every task across the program.' : 'Your tasks and everything that is due, in the order it is due.'} art="arrow-outline" />

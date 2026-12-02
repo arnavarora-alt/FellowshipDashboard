@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { USERS } from '../data/roles';
+import { DEMO, LOGINS } from '../data/demo';
 import { APPROVER_TEXT, canApprove } from '../lib/approvals';
 import { certSvg, CERT_TYPES } from '../lib/certificate';
 import { TASKS, APPLICATIONS, EVENTS, SEED_SIGNUPS, SEED_REPORTS, SEED_AGREEMENTS, SEED_CRED, SPOTLIGHT_SEED, PARTNERS, PARTNER_LEADERS, PEOPLE } from '../data/mock';
 import { instagramUrl } from '../data/links';
-import { flushQueue, pushRow } from '../lib/sheet';
+import { api as callApi, flushQueue, pushRow, session, sheetOn } from '../lib/sheet';
 
 const KEY = 'u25.dashboard.v2';
 const fresh = () => ({
   userId: null,
+  sessionUser: null, // the logged-in account on the live site (from the backend)
   introSeen: {},
   flags: {}, // generic toggles/values: rsvp:e1, check:hygiene:0, rec:r1 ...
   tasks: TASKS,
@@ -71,8 +72,17 @@ export function AppProvider({ children }) {
     return () => clearInterval(t);
   }, []);
 
-  const everyone = useMemo(() => [...USERS, ...state.accounts], [state.accounts]);
+  const everyone = useMemo(() => (DEMO ? [...LOGINS, ...state.accounts] : (state.sessionUser ? [state.sessionUser] : [])), [state.accounts, state.sessionUser]);
   const user = useMemo(() => everyone.find((u) => u.id === state.userId) || null, [everyone, state.userId]);
+
+  // On the live site a saved login is checked with the backend when the page opens, so a stale or revoked session logs out.
+  useEffect(() => {
+    if (DEMO || !state.sessionUser || !sheetOn()) return;
+    callApi('me', {}, { withToken: false }).then((j) => setState((s) => ({ ...s, sessionUser: j.user }))).catch((e) => {
+      if (/session|log in/i.test(e.message)) { session.clear(); setState((s) => ({ ...s, userId: null, sessionUser: null })); }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const api = useMemo(() => {
     const who = () => ({ userId: user?.id, name: user?.name, role: user?.role, college: user?.college, email: user?.email });
@@ -94,14 +104,25 @@ export function AppProvider({ children }) {
       everyone,
       toasts,
       toast,
-      login(id, password) {
+      async login(id, password) {
+        if (!DEMO) {
+          if (!sheetOn()) return { ok: false, error: 'Sign-in is not connected yet. Please try again later.' };
+          try {
+            const j = await callApi('login', { id: String(id).trim(), password }, { withToken: false });
+            session.set(j.token);
+            setState((s) => ({ ...s, userId: j.user.id, sessionUser: j.user }));
+            return { ok: true, user: j.user };
+          } catch (e) {
+            return { ok: false, error: e.message };
+          }
+        }
         const u = everyone.find((x) => x.id.toLowerCase() === String(id).trim().toLowerCase());
         if (!u) return { ok: false, error: 'We could not find that user ID. Pick one from the list or sign up.' };
         if (u.password !== password) return { ok: false, error: 'That password does not match this ID.' };
         setState((s) => ({ ...s, userId: u.id }));
         return { ok: true, user: u };
       },
-      logout: () => setState((s) => ({ ...s, userId: null })),
+      logout: () => { session.clear(); setState((s) => ({ ...s, userId: null, sessionUser: null })); },
       introSeen: (id) => !!state.introSeen[id],
       markIntro: (id, v = true) => setState((s) => ({ ...s, introSeen: { ...s.introSeen, [id]: v } })),
       flag: (k) => !!state.flags[k],
@@ -118,7 +139,15 @@ export function AppProvider({ children }) {
       },
 
       /* ----- sign-up and approvals ----- */
-      signup(req) {
+      async signup(req) {
+        if (!DEMO) {
+          try {
+            const j = await callApi('signup', { req: { name: req.name, college: req.college, city: req.city, email: req.email, phone: req.phone, role: req.role, team: req.team } });
+            return { ok: true, instant: !!j.instant, email: req.email.trim().toLowerCase() };
+          } catch (e) {
+            return { ok: false, error: e.message };
+          }
+        }
         const email = req.email.trim().toLowerCase();
         if ([...state.accounts, ...state.signups.filter((x) => x.status === 'pending')].some((x) => x.email.toLowerCase() === email)) {
           return { ok: false, error: 'That email already has an account or a request waiting for approval.' };
@@ -137,7 +166,10 @@ export function AppProvider({ children }) {
         setState((s) => mail({ ...s, signups: [entry, ...s.signups] }, email, 'We got your request to join Under25', `Hi ${req.name.split(' ')[0]},\n\nThanks for signing up as ${req.role === 'hoc' ? 'Head of Content' : req.role === 'hoo' ? 'Head of Operations' : req.role === 'core' ? `a core team member (${req.team})` : 'a Fellow'}. ${APPROVER_TEXT[req.role]}\n\nOnce you are approved we will email your user ID and password.\n\nTeam Under25`));
         return { ok: true, instant: false, email };
       },
-      approveSignup(id, by) {
+      async approveSignup(id, by) {
+        if (!DEMO) {
+          try { await callApi('decideSignup', { id, decision: 'approved' }, { withToken: false }); toast('Approved. The ID and password were emailed.'); return true; } catch (e) { toast(e.message); return false; }
+        }
         { const r = state.signups.find((x) => x.id === id); if (r) pushRow('signup-decision', { id, at: stamp(), decision: 'approved', by, name: r.name, email: r.email, role: r.role, college: r.college }); }
         setState((s) => {
           const req = s.signups.find((x) => x.id === id);
@@ -148,7 +180,10 @@ export function AppProvider({ children }) {
         });
         toast('Approved. ID and password emailed.');
       },
-      rejectSignup(id, by) {
+      async rejectSignup(id, by) {
+        if (!DEMO) {
+          try { await callApi('decideSignup', { id, decision: 'declined' }, { withToken: false }); toast('Request declined. The applicant was emailed.'); return true; } catch (e) { toast(e.message); return false; }
+        }
         { const r = state.signups.find((x) => x.id === id); if (r) pushRow('signup-decision', { id, at: stamp(), decision: 'declined', by, name: r.name, email: r.email, role: r.role, college: r.college }); }
         setState((s) => {
           const req = s.signups.find((x) => x.id === id);
@@ -166,7 +201,15 @@ export function AppProvider({ children }) {
         setState((s) => ({ ...s, certRequests: [req, ...s.certRequests] }));
         toast('Requested. You get the certificate by email once it is approved.');
       },
-      decideCert(id, status, by) {
+      async decideCert(id, status, by, live) {
+        if (!DEMO) {
+          try {
+            const note = (CERT_TYPES.find((t) => t[0] === live.type) || [])[1] || live.type;
+            await callApi('decideCert', { id, status, svg: status === 'approved' ? certSvg(live.name, live.type, note, live.college) : '' }, { withToken: false });
+            toast(status === 'approved' ? 'Approved. The certificate was emailed.' : 'Declined. The person was emailed.');
+            return true;
+          } catch (e) { toast(e.message); return false; }
+        }
         const r = state.certRequests.find((x) => x.id === id);
         if (!r) return;
         pushRow('certificate-decision', { id, at: stamp(), status, by, name: r.name, email: r.email, type: r.type, college: r.college });

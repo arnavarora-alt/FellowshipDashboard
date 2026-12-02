@@ -11,7 +11,7 @@ const keys = FEATURES.map((f) => f.key);
 const LEAD = ['fellow', 'hoc', 'hoo', 'core'];
 
 // Shared by Fellow, Head of Operations, Head of Content and core team
-for (const k of ['journey', 'help', 'team', 'branded', 'challenges']) {
+for (const k of ['journey', 'help', 'team', 'challenges']) {
   ok(LEAD.every((r) => canAccess(r, k)) && canAccess('admin', k) && !canAccess('community', k), `${k}: all leads + admin, not community`);
 }
 // Assign task: Fellow, HoC, HoO (and admin)

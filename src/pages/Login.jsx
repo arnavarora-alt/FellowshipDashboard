@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
-import { ROLES, ROLE_ORDER, USERS } from '../data/roles';
+import { ROLES, ROLE_ORDER } from '../data/roles';
+import { DEMO, LOGINS } from '../data/demo';
 import { useApp } from '../store/AppState';
 import { ART, logo, mascot, PHOTOS } from '../lib/assets';
 import Icon from '../components/Icon';
@@ -50,17 +51,21 @@ export default function Login() {
   const [pw, setPw] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const submitRef = useRef(null);
   if (user) return <Navigate to="/" replace />;
 
   const fill = (u) => { setId(u.id); setPw(u.password); setError(''); submitRef.current?.focus(); };
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const r = login(id, pw);
+    if (!id.trim() || !pw) { setError('Enter your user ID and password.'); return; }
+    setBusy(true);
+    const r = await login(id, pw);
+    setBusy(false);
     if (!r.ok) setError(r.error);
     else nav('/', { replace: true });
   };
-  const sorted = ROLE_ORDER.map((r) => USERS.find((u) => u.role === r));
+  const sorted = ROLE_ORDER.map((r) => LOGINS.find((u) => u.role === r)).filter(Boolean);
 
   return (
     <div className="login" data-role="fellow">
@@ -76,11 +81,11 @@ export default function Login() {
       <section className="login-side">
         <div className="login-card">
           <h2>Log in</h2>
-          <p className="dim">Use your user ID and password, or pick a demo account below.</p>
+          <p className="dim">{DEMO ? 'Use your user ID and password, or pick a demo account below.' : 'Use the user ID and password we emailed you.'}</p>
           <form className="login-form" onSubmit={submit} noValidate>
             <div className="field">
               <label htmlFor="uid">User ID</label>
-              <input id="uid" className="input" value={id} onChange={(e) => { setId(e.target.value); setError(''); }} autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="e.g. fellow-bnmit" aria-invalid={!!error} />
+              <input id="uid" className="input" value={id} onChange={(e) => { setId(e.target.value); setError(''); }} autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="Your user ID" aria-invalid={!!error} />
             </div>
             <div className="field">
               <label htmlFor="pw">Password</label>
@@ -92,12 +97,12 @@ export default function Login() {
               </div>
             </div>
             {error && <p className="err" role="alert">{error}</p>}
-            <button ref={submitRef} className="btn" type="submit" style={{ background: 'var(--yellow)', color: 'var(--ink)' }}>Log in</button>
+            <button ref={submitRef} className="btn" type="submit" disabled={busy} style={{ background: 'var(--yellow)', color: 'var(--ink)' }}>{busy ? 'Logging in…' : 'Log in'}</button>
           </form>
           <p className="signup-line">New to the community? <Link className="link" to="/signup">Sign up!</Link></p>
         </div>
 
-        <div>
+        {DEMO && <div>
           <div className="accounts-head">
             <h3 className="display" style={{ fontSize: 28 }}>Demo accounts</h3>
             <span className="note">Click a card to fill the form. Demo only, no real data. <Link className="link" to="/mailbox">Demo mailbox</Link></span>
@@ -114,7 +119,7 @@ export default function Login() {
               );
             })}
           </div>
-        </div>
+        </div>}
       </section>
     </div>
   );

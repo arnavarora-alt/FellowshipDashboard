@@ -28,15 +28,8 @@ export const RESOURCES = [
 
 export const CARE_TEAM = [
   { name: 'Arnav Arora', note: 'Hit me up for anything day-to-day', phone: '+91 99887 50644', email: 'Arnav.arora@under25.club' },
-  { name: 'Ibadat Jishtu', note: 'Come to me with the big-picture stuff: “Is this even possible?”', phone: '+91 70874 78709', email: 'Ibadat.jishtu@under25.club' },
-  { name: 'Urvi Velani', note: 'Come to me for problem solving and brainrot reels', phone: '+91 9148441945', email: 'urvi.velani@under25.club' },
-  { name: 'Surya Dubey', note: 'Come to me for help in turning ideas into impact', phone: '+91 7330768014', email: 'surya.dubey-i@under25.club' },
-  { name: 'Vansh Thakkar', note: 'Hit me up for crazy ideas and aamras', phone: '+91 8591408292', email: 'vansh.thakkar@under25.club' },
-  { name: 'Kasis Patra', note: 'Your go-to for calm, kindness and clarity', phone: '+91 9937788193', email: 'kasis.patra@under25.club' },
-  { name: 'Harsh Tiwari', note: 'Come to me if you need help building your dream team', phone: '+91 8830610281', email: 'harsh.tiwari@under25.club' },
-  { name: 'Arjun Dhawan', note: 'If no one’s got you, I do', phone: '+91 9634314903', email: 'arjun.dhawan@under25.club' },
-  { name: 'Aditya R', note: 'Come to me if you need help making difficult decisions', phone: '+91 7349091258', email: 'aditya.r@under25.club' },
-  { name: 'Christy D’souza', note: 'Your go-to person for whenever you are stuck', phone: '+91 8217291353', email: 'christy.dsouza-i@under25.club' },
+  { name: 'Vansh Thakkar', note: 'Come to me for all things events', phone: '+91 8591408292', email: 'vansh.thakkar@under25.club' },
+  { name: 'Harsh Tiwari', note: 'Come to me for all things content', phone: '+91 8830610281', email: 'harsh.tiwari@under25.club' },
 ];
 
 export const GOLDEN_RULES = [
@@ -186,10 +179,9 @@ export const MEETUP_KINDS = [
   { id: 'fellows', title: 'Fellows-only meetup', text: 'Strategy building and goal setting for Fellows.' },
 ];
 export const INCENTIVES = [
-  ['Branded opportunities', 'Campus activations and money-earning briefs for Fellows and clubs.'],
   ['Fellow kits', 'Exclusive Under25 merch for top performers.'],
   ['Official features', 'Get featured on Under25 socials.'],
-  ['CV points', 'Certificates for branded work, events and completing your tenure.'],
+  ['CV points', 'Certificates for events, volunteering and completing your tenure.'],
   ['Campus Awards', 'CV points and college validation.'],
   ['Summit at Campus', 'Unlocked at 1,000 followers and 100 community members.'],
 ];

@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DEMO } from '../data/demo';
+import { api, sheetOn } from '../lib/sheet';
 import Icon from '../components/Icon';
 import { Avatar, DataTable, Empty, Form, Modal, PageHead, SectionTitle, Stat, Tabs, Tag } from '../components/ui';
 import { CampusTag, PhotoPicker } from '../components/extra';
@@ -15,9 +17,24 @@ const ROLE_TONE = { fellow: 'yellow', hoc: 'purple', hoo: 'orange', core: 'green
 /* ---------------- Sign-up approvals (Fellow, HoC, HoO and admin) ---------------- */
 export function Approvals() {
   const { state, user, approveSignup, rejectSignup, decideCert } = useApp();
-  const mine = state.signups.filter((s) => canApprove(user, s));
-  const certs = state.certRequests.filter((r) => canApproveCert(user, r));
-  const recent = state.signups.filter((s) => s.status !== 'pending' && s.role !== 'community' && (user.role === 'admin' || s.college.toLowerCase() === user.college.toLowerCase())).slice(0, 6);
+  // Live site: requests come from the backend (already limited to what this person may approve). Demo: from this browser.
+  const [live, setLive] = useState({ signups: [], certs: [], recent: [], loading: !DEMO, error: '' });
+  const refresh = useCallback(() => {
+    if (DEMO || !sheetOn()) return Promise.resolve();
+    return api('approvals', {}, { withToken: false })
+      .then((j) => setLive({ signups: j.signups, certs: j.certs, recent: j.recent, loading: false, error: '' }))
+      .catch((e) => setLive((l) => ({ ...l, loading: false, error: e.message })));
+  }, []);
+  useEffect(() => {
+    refresh();
+    if (DEMO) return undefined;
+    const t = setInterval(refresh, 30000);
+    return () => clearInterval(t);
+  }, [refresh]);
+  const decide = async (fn, ...args) => { await fn(...args); if (!DEMO) refresh(); };
+  const mine = DEMO ? state.signups.filter((s) => canApprove(user, s)) : live.signups;
+  const certs = DEMO ? state.certRequests.filter((r) => canApproveCert(user, r)) : live.certs;
+  const recent = DEMO ? state.signups.filter((s) => s.status !== 'pending' && s.role !== 'community' && (user.role === 'admin' || s.college.toLowerCase() === user.college.toLowerCase())).slice(0, 6) : live.recent;
   const rule = {
     admin: 'You can approve anyone. Fellow requests are approved by the Under25 admin team.',
     fellow: 'You approve Heads of Content, Heads of Operations and core team members from your college.',
@@ -40,14 +57,15 @@ export function Approvals() {
                   <p className="tiny dim" style={{ margin: '6px 0' }}>{s.email} · {s.phone} · asked {relDay(s.at).toLowerCase()}</p>
                   <p className="tiny dim">{APPROVER_TEXT[s.role]}</p>
                   <div className="row" style={{ marginTop: 12, gap: 8 }}>
-                    <button className="btn btn-sm" onClick={() => approveSignup(s.id, user.name)}>Approve and email login</button>
-                    <button className="btn btn-sm btn-ghost" onClick={() => rejectSignup(s.id, user.name)}>Decline</button>
+                    <button className="btn btn-sm" onClick={() => decide(approveSignup, s.id, user.name)}>Approve and email login</button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => decide(rejectSignup, s.id, user.name)}>Decline</button>
                   </div>
                 </div>
               </div>
             </div>
           ))}
         </div>
+        {live.error && !DEMO && <div className="callout warn"><Icon name="TriangleAlert" /><p className="small">{live.error}</p></div>}
         {!mine.length && !certs.length && <Empty title="Nothing waiting for you" text="New requests from your college show up here." />}
         {certs.length > 0 && (
           <>
@@ -60,8 +78,8 @@ export function Approvals() {
                   {r.details && <p className="small" style={{ margin: '8px 0' }}>{r.details}</p>}
                   <p className="tiny dim">The certificate is emailed to {r.email} when you approve.</p>
                   <div className="row" style={{ marginTop: 12, gap: 8 }}>
-                    <button className="btn btn-sm" onClick={() => decideCert(r.id, 'approved', user.name)}>Approve and email</button>
-                    <button className="btn btn-sm btn-ghost" onClick={() => decideCert(r.id, 'declined', user.name)}>Decline</button>
+                    <button className="btn btn-sm" onClick={() => decide(decideCert, r.id, 'approved', user.name, r)}>Approve and email</button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => decide(decideCert, r.id, 'declined', user.name, r)}>Decline</button>
                   </div>
                 </div>
               ))}
@@ -83,7 +101,7 @@ export function Approvals() {
 const LABELS = {
   'event-listing': 'Event listings', 'event-report': 'Executed event reports', 'summit-request': 'Summit slot requests', insight: 'Insight forms', 'successor-nomination': 'Successor nominations',
   'club-award-nomination': 'Campus Award nominations', 'signup-request': 'Sign-up requests', suggestion: 'Suggestions', 'core-application': 'Core team applications', perform: 'Perform requests',
-  help: 'Help requests', 'role-posting': 'Published roles', 'event-proposal': 'Event proposals', photos: 'Photo uploads', challenge: 'Challenge proofs', qna: 'Questions', 'alumni-ask': 'Alumni questions', draft: 'Draft Room posts', shoutout: 'Shoutouts', mission: 'Branded missions',
+  help: 'Help requests', 'role-posting': 'Published roles', 'event-proposal': 'Event proposals', photos: 'Photo uploads', challenge: 'Challenge proofs', qna: 'Questions', 'alumni-ask': 'Alumni questions', draft: 'Draft Room posts', shoutout: 'Shoutouts',
 };
 const flat = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? `${v.length} item(s) attached` : typeof v === 'string' && v.startsWith('data:') ? '[file attached]' : v ?? '']));
 

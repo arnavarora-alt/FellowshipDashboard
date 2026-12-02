@@ -6,7 +6,8 @@ import { PhotoPicker } from '../components/extra';
 import { Scene } from './Login';
 import { APPROVER_TEXT, useApp } from '../store/AppState';
 import { logo } from '../lib/assets';
-import { PEOPLE } from '../data/mock';
+import { CITIES, COLLEGE_NAMES } from '../data/mock';
+import { DEMO } from '../data/demo';
 
 const ROLE_OPTIONS = [
   ['community', 'Community member'],
@@ -15,29 +16,33 @@ const ROLE_OPTIONS = [
   ['hoo', 'Head of Operations'],
   ['fellow', 'Fellow'],
 ];
-const COLLEGES = [...new Set(PEOPLE.map((p) => p.college))].sort();
+const COLLEGES = COLLEGE_NAMES;
 
 export default function Signup() {
   const { user, signup } = useApp();
-  const [v, setV] = useState({ name: '', college: '', email: '', phone: '', role: 'community', team: '' });
+  const [v, setV] = useState({ name: '', college: '', city: '', email: '', phone: '', role: 'community', team: '' });
   const [photo, setPhoto] = useState([]);
   const [err, setErr] = useState({});
   const [done, setDone] = useState(null);
+  const [busy, setBusy] = useState(false);
   if (user) return <Navigate to="/" replace />;
 
   const set = (k, val) => { setV((s) => ({ ...s, [k]: val })); setErr((e) => ({ ...e, [k]: '' })); };
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const bad = {};
     if (!v.name.trim()) bad.name = 'Enter your name.';
     if (!v.college.trim()) bad.college = 'Enter your college name.';
+    if (!v.city.trim()) bad.city = 'Enter the city your college is in.';
     if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) bad.email = 'Enter a valid email. Your ID and password are sent here.';
     if (v.phone.replace(/\D/g, '').length < 10) bad.phone = 'Enter a 10 digit phone number.';
-    if (!photo.length) bad.photo = 'Add a photo so your team can recognise you.';
+    if (DEMO && !photo.length) bad.photo = 'Add a photo so your team can recognise you.';
     if (v.role === 'core' && !v.team) bad.team = 'Pick the team you are joining.';
     setErr(bad);
     if (Object.keys(bad).length) return;
-    const r = signup({ ...v, name: v.name.trim(), college: v.college.trim(), phone: v.phone.trim(), photo: photo[0], team: v.role === 'core' ? v.team : '' });
+    setBusy(true);
+    const r = await signup({ ...v, name: v.name.trim(), college: v.college.trim(), city: v.city.trim(), phone: v.phone.trim(), photo: photo[0], team: v.role === 'core' ? v.team : '' });
+    setBusy(false);
     if (!r.ok) setErr({ email: r.error });
     else setDone(r);
   };
@@ -62,9 +67,9 @@ export default function Signup() {
                 ? <>We have emailed your user ID and password to <b>{done.email}</b>.</>
                 : <>{APPROVER_TEXT[v.role]} Once approved, your user ID and password are emailed to <b>{done.email}</b>.</>}
             </p>
-            <div className="callout"><Icon name="Mail" /><p className="small"><b>Demo note.</b> This prototype has no mail server. The email it would send is saved in the demo mailbox so you can read it.</p></div>
+            {DEMO ? <div className="callout"><Icon name="Mail" /><p className="small"><b>Demo note.</b> This prototype has no mail server. The email it would send is saved in the demo mailbox so you can read it.</p></div> : <div className="callout"><Icon name="Mail" /><p className="small">Check your inbox, and your spam folder too. The email comes from Under25.</p></div>}
             <div className="row">
-              <Link className="btn" to="/mailbox">Open demo mailbox</Link>
+              {DEMO && <Link className="btn" to="/mailbox">Open demo mailbox</Link>}
               <Link className="btn btn-ghost" to="/login">Back to log in</Link>
             </div>
           </motion.div>
@@ -75,11 +80,12 @@ export default function Signup() {
             <form className="login-form" onSubmit={submit} noValidate>
               <div className="field"><label htmlFor="su-name">Name *</label><input id="su-name" className="input" value={v.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" aria-invalid={!!err.name} />{err.name && <span className="err" role="alert">{err.name}</span>}</div>
               <div className="field"><label htmlFor="su-col">College name *</label><input id="su-col" className="input" list="colleges" value={v.college} onChange={(e) => set('college', e.target.value)} aria-invalid={!!err.college} /><datalist id="colleges">{COLLEGES.map((c) => <option key={c} value={c} />)}</datalist>{err.college && <span className="err" role="alert">{err.college}</span>}</div>
+              <div className="field"><label htmlFor="su-city">City of your college *</label><input id="su-city" className="input" list="cities" value={v.city} onChange={(e) => set('city', e.target.value)} aria-invalid={!!err.city} /><datalist id="cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist>{err.city && <span className="err" role="alert">{err.city}</span>}</div>
               <div className="form-grid">
                 <div className="field"><label htmlFor="su-mail">Email ID *</label><input id="su-mail" className="input" type="email" value={v.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" aria-invalid={!!err.email} />{err.email && <span className="err" role="alert">{err.email}</span>}</div>
                 <div className="field"><label htmlFor="su-ph">Phone number *</label><input id="su-ph" className="input" type="tel" value={v.phone} onChange={(e) => set('phone', e.target.value)} autoComplete="tel" aria-invalid={!!err.phone} />{err.phone && <span className="err" role="alert">{err.phone}</span>}</div>
               </div>
-              <div className="field"><span className="label">Photo *</span><PhotoPicker value={photo} onChange={(p) => { setPhoto(p); setErr((e) => ({ ...e, photo: '' })); }} label="Add your photo" hint="A clear face photo. It is shrunk and kept in this browser only." />{err.photo && <span className="err" role="alert">{err.photo}</span>}</div>
+              {DEMO && <div className="field"><span className="label">Photo *</span><PhotoPicker value={photo} onChange={(p) => { setPhoto(p); setErr((e) => ({ ...e, photo: '' })); }} label="Add your photo" hint="A clear face photo. It is shrunk and kept in this browser only." />{err.photo && <span className="err" role="alert">{err.photo}</span>}</div>}
               <div className="field">
                 <label htmlFor="su-role">I am joining as</label>
                 <select id="su-role" className="select" value={v.role} onChange={(e) => set('role', e.target.value)}>{ROLE_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -90,7 +96,7 @@ export default function Signup() {
                   {err.team && <span className="err" role="alert">{err.team}</span>}</div>
               )}
               <div className="callout"><Icon name={v.role === 'community' ? 'CircleCheck' : 'UserCheck'} /><p className="small"><b>{v.role === 'community' ? 'No approval needed.' : 'Needs approval.'}</b> {APPROVER_TEXT[v.role]}</p></div>
-              <button className="btn" type="submit" style={{ background: 'var(--yellow)', color: 'var(--ink)' }}>Sign up</button>
+              <button className="btn" type="submit" disabled={busy} style={{ background: 'var(--yellow)', color: 'var(--ink)' }}>{busy ? 'Signing you up…' : 'Sign up'}</button>
             </form>
             <p className="signup-line">Already have an ID? <Link className="link" to="/login">Log in</Link></p>
           </div>
