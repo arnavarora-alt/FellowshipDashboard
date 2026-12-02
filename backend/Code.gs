@@ -148,11 +148,15 @@ function upload_(body, props) {
 }
 
 // Fellowship applications: the responses of the Google Form, as {id, at, email, answers: {question: answer}}.
+// Reading the form's linked response sheet is fast; FormApp.getResponses() times out on hundreds of responses.
 function readApplications_(props) {
   var formId = props.getProperty('APPLICATION_FORM_ID') || DEFAULT_APPLICATION_FORM_ID;
   var form = FormApp.openById(formId);
+  var dest = '';
+  try { dest = form.getDestinationId(); } catch (e) { dest = ''; }
+  if (dest) return readApplicationSheet_(form, dest);
   var all = form.getResponses();
-  var out = all.slice(-2000).map(function (r) {
+  var out = all.slice(-300).map(function (r) {
     var answers = {};
     r.getItemResponses().forEach(function (ir) {
       var v = ir.getResponse();
@@ -161,4 +165,29 @@ function readApplications_(props) {
     return { id: r.getId(), at: r.getTimestamp().toISOString(), email: r.getRespondentEmail ? r.getRespondentEmail() : '', answers: answers };
   });
   return { total: all.length, formTitle: form.getTitle(), responses: out };
+}
+
+function readApplicationSheet_(form, destId) {
+  var ss = SpreadsheetApp.openById(destId);
+  var sheet = ss.getSheets()[0];
+  var last = sheet.getLastRow();
+  var cols = sheet.getLastColumn();
+  if (last < 2 || !cols) return { total: 0, formTitle: form.getTitle(), responses: [] };
+  var header = sheet.getRange(1, 1, 1, cols).getDisplayValues()[0];
+  var first = Math.max(2, last - 1999);
+  var n = last - first + 1;
+  var shown = sheet.getRange(first, 1, n, cols).getDisplayValues();
+  var stamps = sheet.getRange(first, 1, n, 1).getValues();
+  var out = shown.map(function (row, i) {
+    var answers = {};
+    var email = '';
+    header.forEach(function (h, c) {
+      if (c === 0 || !h) return;
+      answers[h] = String(row[c]).slice(0, 4000);
+      if (!email && /email/i.test(h)) email = String(row[c]);
+    });
+    var t = stamps[i][0];
+    return { id: 'row' + (first + i), at: t instanceof Date ? t.toISOString() : String(t), email: email, answers: answers };
+  });
+  return { total: last - 1, formTitle: form.getTitle(), responses: out };
 }
