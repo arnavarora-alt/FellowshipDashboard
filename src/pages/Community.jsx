@@ -2,9 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import { Avatar, Chips, DataTable, Empty, Form, Modal, PageHead, SectionTitle, Stat, Sticker, Tabs, Tag, Tilt } from '../components/ui';
 import { useApp } from '../store/AppState';
-import { SUCCESSOR_FORM, INSIGHT_FORM } from '../data/forms';
+import { SUCCESSOR_FORM, INSIGHT_SECTIONS } from '../data/forms';
+import { Wizard } from '../components/Wizard';
+import { PhotoStrip } from '../components/Moments';
 import { monthlyInsight } from '../lib/tasks';
 import { ROLES } from '../data/roles';
+import { certSvg, CERT_TYPES } from '../lib/certificate';
 import { ALUMNI, EVENTS, PEOPLE, QNA, TEAM_OPENINGS, WORK_WITH_US } from '../data/mock';
 import { ROLE_BLURBS } from '../data/content';
 import { fmtDate, fmtFull } from '../lib/utils';
@@ -45,23 +48,15 @@ export function Join() {
 }
 
 export function Involve() {
-  const { flag, toggle, submit } = useApp();
-  const [tab, setTab] = useState('volunteer');
-  const events = EVENTS.filter((e) => !e.leaders && ['On-ground', 'City meetup', 'Talent hunt'].includes(e.type));
+  const { flag, toggle, submit, user } = useApp();
+  const [tab, setTab] = useState('perform');
+  const events = EVENTS.filter((e) => !e.leaders && ['On-ground', 'City meetup'].includes(e.type));
   return (
     <>
-      <PageHead title="Get involved" sub="Volunteer, perform or work with us. Every shift earns a certificate." art="ok-purple" />
+      <PageHead title="Perform and volunteer" sub="Take the stage or lend a hand at an event. Every shift and every act earns a certificate." art="ok-purple" />
+      <PhotoStrip keys={['mic', 'speaker', 'cheer']} />
       <div className="stack">
-        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'volunteer', label: 'Volunteer' }, { id: 'perform', label: 'Perform' }, { id: 'work', label: 'Work with us' }]} />
-        {tab === 'volunteer' && (
-          <div className="card">
-            <h3>Pick an event to help at</h3>
-            {events.map((e) => (
-              <div className="list-row" key={e.id}><div className="grow"><b>{e.title}</b><p className="dim small">{fmtFull(e.when)} · {e.where}</p></div>
-                <button className={`btn btn-sm ${flag(`vol:${e.id}`) ? 'btn-soft' : ''}`} aria-pressed={flag(`vol:${e.id}`)} onClick={() => toggle(`vol:${e.id}`)}>{flag(`vol:${e.id}`) ? 'Signed up' : 'Volunteer'}</button></div>
-            ))}
-          </div>
-        )}
+        <Tabs value={tab} onChange={setTab} tabs={[{ id: 'perform', label: 'Perform' }, { id: 'volunteer', label: 'Volunteer' }]} />
         {tab === 'perform' && (
           <div className="card">
             <h3 style={{ marginBottom: 14 }}>Tell us what you do</h3>
@@ -74,15 +69,16 @@ export function Involve() {
                 { name: 'mins', label: 'Minutes you need', type: 'number', default: '5' },
                 { name: 'about', label: 'About you', type: 'textarea' },
               ]}
-              onSubmit={(v, reset) => { submit('perform', v, 'Thanks! We will reach out about your slot.'); reset(); }}
+              onSubmit={(v, reset) => { submit('perform', { college: user.college, ...v }, 'Thanks! We will reach out about your slot.'); reset(); }}
             />
           </div>
         )}
-        {tab === 'work' && (
-          <div className="grid g2">
-            {WORK_WITH_US.map((w) => (
-              <div className="card" key={w.t}><h3>{w.t}</h3><p className="dim small" style={{ margin: '6px 0 14px' }}>{w.d}</p>
-                <button className={`btn btn-sm ${flag(`work:${w.t}`) ? 'btn-soft' : ''}`} onClick={() => { toggle(`work:${w.t}`); }}>{flag(`work:${w.t}`) ? 'We’ll be in touch' : 'I’m interested'}</button></div>
+        {tab === 'volunteer' && (
+          <div className="card">
+            <h3>Pick an event to help at</h3>
+            {events.map((e) => (
+              <div className="list-row" key={e.id}><div className="grow"><b>{e.title}</b><p className="dim small">{fmtFull(e.when)} · {e.where}</p></div>
+                <button className={`btn btn-sm ${flag(`vol:${e.id}`) ? 'btn-soft' : ''}`} aria-pressed={flag(`vol:${e.id}`)} onClick={() => toggle(`vol:${e.id}`)}>{flag(`vol:${e.id}`) ? 'Signed up' : 'Volunteer'}</button></div>
             ))}
           </div>
         )}
@@ -114,36 +110,47 @@ export function Suggestions() {
   );
 }
 
-const certSvg = (name, title, note) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850"><rect width="1200" height="850" fill="#121a17"/><rect x="30" y="30" width="1140" height="790" fill="none" stroke="#ffd12f" stroke-width="6"/><rect x="60" y="60" width="1080" height="730" fill="none" stroke="#ff5a00" stroke-width="2"/><text x="600" y="190" font-family="Arial Black,Arial" font-size="30" fill="#ffd12f" text-anchor="middle">UNDER25 CAMPUS FELLOWSHIP 2026-27</text><text x="600" y="310" font-family="Arial Black,Arial" font-size="84" fill="#ffffff" text-anchor="middle">CERTIFICATE</text><text x="600" y="380" font-family="Arial" font-size="26" fill="#a0a8a6" text-anchor="middle">is proudly presented to</text><text x="600" y="500" font-family="Arial Black,Arial" font-size="72" fill="#ffd12f" text-anchor="middle">${name.replace(/[<&]/g, '')}</text><text x="600" y="590" font-family="Arial" font-size="30" fill="#ffffff" text-anchor="middle">${title}</text><text x="600" y="640" font-family="Arial" font-size="22" fill="#a0a8a6" text-anchor="middle">${note}</text><text x="600" y="740" font-family="Arial" font-size="22" fill="#ffffff" text-anchor="middle">Safe. Seen. Celebrated.</text></svg>`;
 export function Certificates() {
-  const { user, toast, flag } = useApp();
-  const certs = [
-    { id: 'c1', title: 'Community member', note: 'For joining the Under25 community', ok: true },
-    { id: 'c2', title: 'Event volunteer', note: 'For volunteering at an Under25 event', ok: ['e3', 'e4', 'e5', 'e8'].some((e) => flag(`vol:${e}`)), need: 'Sign up as a volunteer from Get involved.' },
-    { id: 'c3', title: 'City meetup attendee', note: 'For attending a city meetup', ok: flag('rsvp:e5'), need: 'RSVP to the Bengaluru city meetup.' },
-    { id: 'c4', title: 'Fellowship tenure', note: 'For completing the Fellowship tenure', ok: false, need: 'Unlocked when you finish your tenure in April.' },
-  ];
-  const get = (c) => {
-    const blob = new Blob([certSvg(user.name, c.title, c.note)], { type: 'image/svg+xml' });
+  const { user, state, addCertRequest, toast } = useApp();
+  const mine = state.certRequests.filter((r) => r.userId === user.id);
+  const approver = user.role === 'fellow' ? 'the Under25 admin team' : 'your Fellow or the Under25 admin team';
+  const get = (r) => {
+    const note = (CERT_TYPES.find((t) => t[0] === r.type) || [])[1] || r.type;
+    const blob = new Blob([certSvg(r.name, r.type, note, r.college)], { type: 'image/svg+xml' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `under25-certificate-${c.title.toLowerCase().replace(/\s+/g, '-')}.svg`;
+    a.download = `under25-certificate-${r.type.toLowerCase().replace(/\s+/g, '-')}.svg`;
     a.click();
     toast('Certificate downloaded');
   };
   return (
     <>
-      <PageHead title="Certificates" sub="CV points you can show. Earn more by showing up." art="trophy-orange" />
-      <div className="grid g2">
-        {certs.map((c) => (
-          <Tilt key={c.id} className={c.ok ? '' : 'card-flat'}>
-            <div className="row lift" style={{ flexWrap: 'nowrap' }}>
-              <span className="avatar lg"><Icon name={c.ok ? 'Award' : 'Lock'} size={26} /></span>
-              <div className="grow"><h3>{c.title}</h3><p className="dim small">{c.ok ? c.note : c.need}</p></div>
-              <button className="btn btn-sm" disabled={!c.ok} onClick={() => get(c)}><Icon name="Download" size={16} /></button>
-            </div>
-          </Tilt>
-        ))}
+      <PageHead title="Certificates" sub="CV points you can show. Request one, and once it is approved it is emailed to you." art="trophy-orange" />
+      <div className="split">
+        <div className="card stack">
+          <h3>Request a certificate</h3>
+          <div className="callout"><Icon name="BadgeCheck" /><p className="small">Approved by {approver}. After approval the certificate is emailed to <b>{user.email}</b>.</p></div>
+          <Form
+            submitLabel="Request certificate"
+            fields={[
+              { name: 'type', label: 'Certificate for', type: 'select', required: true, options: CERT_TYPES.map((t) => t[0]) },
+              { name: 'details', label: 'Which event or period? (helps the approver)', type: 'textarea', placeholder: 'e.g. Club Orientation, 28 Nov' },
+            ]}
+            onSubmit={(v, reset) => { addCertRequest(v); reset(); }}
+          />
+        </div>
+        <div className="card">
+          <h3>Your requests</h3>
+          {mine.length ? mine.map((r) => (
+            <Tilt key={r.id} max={3} glare={false}>
+              <div className="row lift" style={{ flexWrap: 'nowrap' }}>
+                <span className="avatar"><Icon name={r.status === 'approved' ? 'Award' : r.status === 'declined' ? 'X' : 'Clock'} size={20} /></span>
+                <div className="grow"><b>{r.type}</b><p className="dim small">{r.status === 'approved' ? `Approved by ${r.by}. Emailed to you.` : r.status === 'declined' ? 'Not approved this time.' : 'Waiting for approval.'}</p></div>
+                {r.status === 'approved' ? <button className="btn btn-sm" onClick={() => get(r)} aria-label={`Download ${r.type} certificate`}><Icon name="Download" size={16} /></button> : <Tag tone={r.status === 'declined' ? 'orange' : 'yellow'}>{r.status === 'declined' ? 'Declined' : 'Pending'}</Tag>}
+              </div>
+            </Tilt>
+          )) : <p className="dim">No requests yet.</p>}
+        </div>
       </div>
     </>
   );
@@ -180,19 +187,21 @@ export function Insight() {
   const key = ins?.monthKey || new Date().toISOString().slice(0, 7);
   const done = flag(`insight:${key}:${user.id}`);
   const locked = ins?.locked && user.role !== 'admin';
+  const month = new Date().toLocaleDateString('en-IN', { month: 'long' });
   return (
     <>
-      <PageHead title="Insight form" sub="The monthly insight form. It becomes a mandatory task for Fellows and Heads of Operations on the 25th of every month." art="arrow-green" />
+      <PageHead title={`${month} insights`} sub="The monthly insight form. It becomes a mandatory task for Fellows and Heads of Operations on the 25th of every month." art="arrow-green" />
       {done ? (
         <div className="card"><Sticker name="trophy-yellow" size={90} /><h3 style={{ margin: '10px 0 4px' }}>Thank you, this month’s form is in</h3><p className="dim">We read every one. The next one opens on the 25th of next month.</p></div>
       ) : locked ? (
         <div className="callout"><Icon name="Lock" /><div><b>Opens on {fmtDate(ins.unlock, { day: 'numeric', month: 'long' })}.</b><p className="small">It appears in your tasks that day as a mandatory task.</p></div></div>
       ) : (
         <div className="card">
-          <Form
-            submitLabel="Submit insight form"
-            fields={INSIGHT_FORM}
-            onSubmit={(v) => { submit('insight', { month: key, college: user.college, role: user.role, ...v }, 'Insight form submitted.'); setFlag(`insight:${key}:${user.id}`, true); }}
+          <Wizard
+            sections={INSIGHT_SECTIONS}
+            initial={{ name: user.name, email: user.email, college: user.college }}
+            submitLabel="Submit insights"
+            onSubmit={(v) => { submit('insight', { month: key, role: user.role, ...v }, 'Insight form submitted.'); setFlag(`insight:${key}:${user.id}`, true); }}
           />
         </div>
       )}

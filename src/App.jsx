@@ -6,7 +6,7 @@ import { FEATURES, canAccess, featureByKey } from './data/features';
 import { ROLES } from './data/roles';
 import { PageHead } from './components/ui';
 import Home from './pages/Home';
-import { Updates, UpcomingEvents, OnGround, ListEvent, PlanEvent, TalentHunt } from './pages/Events';
+import { Updates, UpcomingEvents, OnGround, ListEvent, PlanEvent } from './pages/Events';
 import { Tasks, AssignTask } from './pages/Tasks';
 import { Join, Involve, Suggestions, Certificates, Nominate, Insight, QnA, Alumni } from './pages/Community';
 import { Team, Structure, Journey, Milestones, Challenges, Branded, Help } from './pages/Leadership';
@@ -15,6 +15,7 @@ import { EventStats, EventIdeas, EventCal } from './pages/Ops';
 import { Playbook, Drills, Awards, Summit, CollegeStatus, Recruitment, CredForm, CampusAgreement, PartnerNext } from './pages/Fellow';
 import { Approvals, SubmissionsAdmin, DriveLinks, CareRequests, Credentials, Agreements, SpotlightAdmin } from './pages/AdminMore';
 import Signup, { Mailbox } from './pages/Signup';
+import { WorkWithUs } from './pages/Work';
 import { Database, Applications, AdminEvents, Leadership, Calls, Health, Analytics, ProgramCal, Docs } from './pages/Admin';
 
 const PAGES = {
@@ -26,7 +27,7 @@ const PAGES = {
   team: Team, structure: Structure, journey: Journey, milestones: Milestones, challenges: Challenges, branded: Branded,
   insight: Insight, nominate: Nominate, alumni: Alumni,
   playbook: Playbook, drills: Drills, weeklyhang: WeeklyHang, qna: QnA,
-  join: Join, involve: Involve, talenthunt: TalentHunt, suggestions: Suggestions, certificates: Certificates, help: Help,
+  join: Join, involve: Involve, workwithus: WorkWithUs, suggestions: Suggestions, certificates: Certificates, help: Help,
   database: Database, applications: Applications, adminevents: AdminEvents, submissions: SubmissionsAdmin, drivelinks: DriveLinks, care: CareRequests, credentials: Credentials,
   agreements: Agreements, spotlightadmin: SpotlightAdmin, leadership: Leadership, calls: Calls,
   health: Health, analytics: Analytics, programcal: ProgramCal, docs: Docs,

@@ -7,11 +7,19 @@
  * Script properties (Project Settings > Script properties):
  *   ADMIN_KEY    required. The passphrase admins type in the dashboard to read the sheet.
  *   WRITE_TOKEN  optional. If set, it must match SHEET_TOKEN in the dashboard (a light spam guard, not a secret).
+ *   APPLICATION_FORM_ID  optional. The Google Form that fellowship applications come in through
+ *                (defaults to the 2026-27 application form). The script's owner must be able to open it.
  */
 
 var MAX_CELL = 45000; // Google Sheets allows 50,000 characters per cell
 var MAX_COLS = 60;
 var MAX_ROWS_READ = 3000;
+var PUBLIC_TABS = ['spotlight']; // tabs anyone can read (banners shown on Home)
+var DEFAULT_APPLICATION_FORM_ID = '1DQkxtdZwKscgd81pznLy1uQA_16PEKO0fUuuXxOfBmg';
+var CV_FOLDER = 'Under25 CVs';
+var MAX_UPLOAD_BYTES = 2500000;
+var MAX_UPLOADS_PER_DAY = 200;
+var UPLOAD_TYPES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -35,6 +43,19 @@ function doPost(e) {
       if (token && body.token !== token) return json_({ ok: false, error: 'Forbidden' });
       appendRow_(body.type, body.row || {});
       return json_({ ok: true });
+    }
+    if (body.action === 'public') {
+      return json_({ ok: true, tabs: readTabs_(PUBLIC_TABS) });
+    }
+    if (body.action === 'upload') {
+      var utoken = props.getProperty('WRITE_TOKEN');
+      if (utoken && body.token !== utoken) return json_({ ok: false, error: 'Forbidden' });
+      return json_({ ok: true, url: upload_(body, props) });
+    }
+    if (body.action === 'applications') {
+      var akey = props.getProperty('ADMIN_KEY');
+      if (!akey || body.key !== akey) return json_({ ok: false, error: 'Wrong admin key' });
+      return json_(Object.assign({ ok: true }, readApplications_(props)));
     }
     if (body.action === 'read') {
       var key = props.getProperty('ADMIN_KEY');
@@ -104,4 +125,40 @@ function readTabs_(types) {
     out[name] = rows;
   });
   return out;
+}
+
+// Saves a CV into a private Drive folder owned by the script's account and returns its link.
+function upload_(body, props) {
+  var name = String(body.name || 'cv').replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 80);
+  var ext = (name.split('.').pop() || '').toLowerCase();
+  if (!UPLOAD_TYPES[ext]) throw new Error('Only PDF or Word files are accepted');
+  var bytes = Utilities.base64Decode(String(body.data || ''));
+  if (!bytes.length) throw new Error('Empty file');
+  if (bytes.length > MAX_UPLOAD_BYTES) throw new Error('File is too large (max 2.5 MB)');
+  var day = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd');
+  var key = 'UPLOADS_' + day;
+  var count = Number(props.getProperty(key) || 0);
+  if (count >= MAX_UPLOADS_PER_DAY) throw new Error('Upload limit reached for today');
+  props.setProperty(key, String(count + 1));
+  var folders = DriveApp.getFoldersByName(CV_FOLDER);
+  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(CV_FOLDER);
+  var stamp = Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd-HHmmss');
+  var file = folder.createFile(Utilities.newBlob(bytes, UPLOAD_TYPES[ext], stamp + '-' + name));
+  return file.getUrl();
+}
+
+// Fellowship applications: the responses of the Google Form, as {id, at, email, answers: {question: answer}}.
+function readApplications_(props) {
+  var formId = props.getProperty('APPLICATION_FORM_ID') || DEFAULT_APPLICATION_FORM_ID;
+  var form = FormApp.openById(formId);
+  var all = form.getResponses();
+  var out = all.slice(-2000).map(function (r) {
+    var answers = {};
+    r.getItemResponses().forEach(function (ir) {
+      var v = ir.getResponse();
+      answers[ir.getItem().getTitle()] = Array.isArray(v) ? v.join(', ') : String(v);
+    });
+    return { id: r.getId(), at: r.getTimestamp().toISOString(), email: r.getRespondentEmail ? r.getRespondentEmail() : '', answers: answers };
+  });
+  return { total: all.length, formTitle: form.getTitle(), responses: out };
 }

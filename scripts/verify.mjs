@@ -2,7 +2,7 @@
 // Run with: npm test
 import { FEATURES, canAccess, featuresFor, groupFor } from '../src/data/features.js';
 import { BRIEFINGS, USERS, ROLES } from '../src/data/roles.js';
-import { canApprove } from '../src/lib/approvals.js';
+import { canApprove, canApproveCert } from '../src/lib/approvals.js';
 import { readFileSync } from 'node:fs';
 
 let failed = 0;
@@ -16,19 +16,21 @@ for (const k of ['journey', 'help', 'team', 'branded', 'challenges']) {
 }
 // Assign task: Fellow, HoC, HoO (and admin)
 ok(['fellow', 'hoc', 'hoo', 'admin'].every((r) => canAccess(r, 'assigntask')) && !canAccess('core', 'assigntask') && !canAccess('community', 'assigntask'), 'assigntask: fellow, hoc, hoo, admin only');
-ok(FEATURES.every((f) => f.roles.includes('admin')), 'admin can access every feature');
+ok(FEATURES.filter((f) => f.key !== 'workwithus').every((f) => f.roles.includes('admin')), 'admin can access every feature (except Work with Under25, which admin does not use)');
 for (const k of ['database', 'applications', 'adminevents', 'submissions', 'credentials', 'drivelinks', 'care', 'agreements', 'spotlightadmin', 'leadership', 'calls', 'health', 'analytics', 'programcal', 'docs']) {
   ok(FEATURES.find((f) => f.key === k).roles.join() === 'admin', `${k}: admin only`);
 }
 // Tabs that were removed
-for (const k of ['citymeetups', 'deadlines', 'checklists', 'eventguide', 'sessions', 'agreement', 'uploadphotos']) ok(!keys.includes(k), `${k}: removed`);
+for (const k of ['citymeetups', 'deadlines', 'checklists', 'eventguide', 'sessions', 'agreement', 'uploadphotos', 'talenthunt']) ok(!keys.includes(k), `${k}: removed`);
 // Fellow-only content
 for (const k of ['playbook', 'drills', 'awards']) ok(['fellow', 'admin'].every((r) => canAccess(r, k)) && !['hoc', 'hoo', 'core', 'community'].some((r) => canAccess(r, k)), `${k}: Fellow only (plus admin)`);
 ok(canAccess('fellow', 'credform') && !['hoc', 'hoo', 'core', 'community'].some((r) => canAccess(r, 'credform')), 'club page login form: Fellow only');
 ok(FEATURES.find((f) => f.key === 'credform').hidden, 'club page login form is reached from the task, not the sidebar');
 ok(canAccess('hoc', 'hygiene') && !canAccess('fellow', 'hygiene'), 'club page hygiene check: HoC, not Fellow');
 ok(canAccess('fellow', 'campusagreement') && !canAccess('hoc', 'campusagreement') && FEATURES.find((f) => f.key === 'partnernext').needs === 'partner' && canAccess('fellow', 'partnernext') && !canAccess('core', 'partnernext'), 'Campus Agreement and Campus Partner next steps: Fellow only, next steps need partner');
-ok(!canAccess('fellow', 'talenthunt') && !canAccess('fellow', 'certificates') && !canAccess('fellow', 'join') && !canAccess('fellow', 'involve'), 'fellow: no Get involved pages');
+ok(!canAccess('fellow', 'join') && !canAccess('fellow', 'involve'), 'fellow: no join the core team or perform pages');
+ok(['fellow', 'hoc', 'hoo', 'core', 'community'].every((r) => canAccess(r, 'workwithus') && canAccess(r, 'certificates')) && !canAccess('admin', 'workwithus'), 'Work with Under25 and Certificates: every role except admin for Work with Under25');
+ok(['core', 'community'].every((r) => canAccess(r, 'involve')) && !canAccess('hoc', 'involve'), 'perform and volunteer: core team and community');
 ok(canAccess('fellow', 'suggestions') && groupFor(FEATURES.find((f) => f.key === 'suggestions'), 'fellow') !== 'involve', 'fellow keeps Suggestions, outside Get involved');
 ok(groupFor(FEATURES.find((f) => f.key === 'suggestions'), 'community') === 'involve', 'community keeps Suggestions under Get involved');
 ok(featuresFor('fellow').filter((f) => f.group === 'campus' && !f.hidden)[0].key === 'collegestatus', 'College status is first in My campus');
@@ -39,9 +41,16 @@ ok(['fellow', 'hoc', 'hoo', 'admin'].every((r) => canAccess(r, 'approvals')) && 
 ok(canAccess('fellow', 'weeklyhang') && canAccess('hoc', 'draftroom'), 'Weekly Hang Session is its own page; Draft Room stays');
 // Community members only get updates, events, opportunities
 const comm = featuresFor('community').map((f) => f.key);
-ok(['updates', 'events', 'join', 'talenthunt'].every((k) => comm.includes(k)), 'community: updates, events, join the core team, talent hunt');
+ok(['updates', 'events', 'join', 'workwithus', 'certificates', 'involve'].every((k) => comm.includes(k)), 'community: updates, events, join the core team, work with Under25, certificates, perform and volunteer');
 ok(!comm.includes('tasks') && !comm.includes('clubpage') && !comm.includes('database'), 'community: no tasks, club page or database');
 ok(canAccess('hoc', 'contentideas') && !canAccess('hoo', 'contentideas') && canAccess('hoo', 'eventideas') && !canAccess('hoc', 'eventideas'), 'content ideas HoC only, event ideas HoO only');
+
+// Certificate approvals
+const cr = (role, college = 'BNMIT') => ({ role, college, status: 'pending' });
+const uu = (role, college = 'BNMIT') => ({ role, college });
+ok(canApproveCert(uu('admin'), cr('fellow')) && canApproveCert(uu('admin'), cr('community')), 'admin approves any certificate');
+ok(canApproveCert(uu('fellow'), cr('core')) && canApproveCert(uu('fellow'), cr('community')) && !canApproveCert(uu('fellow'), cr('fellow')) && !canApproveCert(uu('fellow', 'DSCE'), cr('core')), 'a Fellow approves certificates for their own college, not other Fellows');
+ok(!canApproveCert(uu('hoc'), cr('core')) && !canApproveCert(uu('core'), cr('community')), 'only admin and Fellows approve certificates');
 
 // Sign-up approvals
 const su = (role, team = '', college = 'BNMIT') => ({ role, team, college, status: 'pending' });

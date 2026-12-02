@@ -31,5 +31,21 @@ const open = createSheetMock({ ADMIN_KEY: 'k' });
 ok(open.post({ action: 'append', type: 'x', row: { a: 1 } }).ok, 'with no WRITE_TOKEN configured, appends are accepted');
 ok(createSheetMock({}).post({ action: 'read', key: '' }).ok === false, 'with no ADMIN_KEY configured, nothing can be read');
 
+// ---- public banners, CV upload, application form
+const m2 = createSheetMock(undefined, { responses: [{ id: 'r1', at: '2026-11-01T10:00:00Z', email: 'a@b.co', answers: { 'Full Name': 'Tanvi K', 'College Name': 'Symbiosis', 'Why do you want to be an Under25 Fellow?': 'I host events' } }] });
+m2.post({ action: 'append', token: T, type: 'spotlight', row: { id: 'sp1', title: 'Weekly Hang', zoom: 'https://zoom.us/j/1' } });
+m2.post({ action: 'append', token: T, type: 'help', row: { id: 'h1' } });
+const pub = m2.post({ action: 'public' });
+ok(pub.ok && pub.tabs.spotlight.length === 1 && !pub.tabs.help, 'public read returns only the banner tab, no key needed');
+const pdf = Buffer.from('%PDF-1.4 hello').toString('base64');
+const up = m2.post({ action: 'upload', token: T, name: 'My CV.pdf', mime: 'application/pdf', data: pdf });
+ok(up.ok && up.url.includes('drive.google.com') && m2.files[0].name.endsWith('My CV.pdf'), 'a PDF upload is saved to Drive and its link returned');
+ok(m2.post({ action: 'upload', token: T, name: 'virus.exe', data: pdf }).ok === false, 'non PDF or Word uploads are refused');
+ok(m2.post({ action: 'upload', token: 'bad', name: 'a.pdf', data: pdf }).ok === false, 'uploads need the write token');
+ok(m2.post({ action: 'upload', token: T, name: 'big.pdf', data: Buffer.alloc(3_000_000).toString('base64') }).ok === false, 'oversized uploads are refused');
+ok(m2.post({ action: 'applications', key: 'nope' }).ok === false, 'application responses need the admin key');
+const apps = m2.post({ action: 'applications', key: K });
+ok(apps.ok && apps.total === 1 && apps.responses[0].answers['Full Name'] === 'Tanvi K' && apps.responses[0].id === 'r1', 'application responses are returned as question and answer pairs');
+
 console.log(failed ? `\n${failed} sheet check(s) failed` : '\nSheet backend checks passed');
 process.exit(failed ? 1 : 0);

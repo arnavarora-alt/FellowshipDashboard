@@ -45,16 +45,78 @@ export const CRED_FORM = [
   { name: 'pw', label: 'Password', type: 'password', required: true },
 ];
 
-// Monthly insight form. Placeholder questions until the real form is shared.
-export const INSIGHT_FORM = [
-  { name: 'followers', label: 'Club page followers today', type: 'number', required: true },
-  { name: 'team', label: 'Active team members', type: 'number', required: true },
-  { name: 'events', label: 'Events you ran this month', type: 'number', required: true },
-  { name: 'mood', label: 'How supported do you feel?', type: 'select', options: ['Very supported', 'Mostly supported', 'Somewhat', 'Not really'], required: true },
-  { name: 'blocker', label: 'Biggest blocker right now', type: 'select', options: ['Management buy-in', 'Team commitment', 'Content ideas', 'Exams and time', 'Money', 'Nothing'], required: true },
-  { name: 'win', label: 'Your proudest win this month', type: 'textarea' },
-  { name: 'ask', label: 'What do you need from Under25?', type: 'textarea' },
+// Monthly insight form: same questions, same order and same sections as the Under25 Google Form.
+// (Google's file-upload questions are Drive links here, because photos and screenshots are not stored on the dashboard.)
+const YN = ['Yes', 'No'];
+export const INSIGHT_SECTIONS = [
+  {
+    title: 'Under25 Campus Fellowship | Monthly Insights',
+    intro: 'Hello Fellows, we see that you have been absolutely killing it in the Campus Fellowship and we couldn’t be more thrilled. To keep growing it, we need to stop and gather insights on how far we have come. Use this form to submit this month’s insights.\n\nPlease note: regardless of whether you have an active page, a private page, or no Instagram page, you are required to fill this form by the deadline. Failure to do so will count as a strike.',
+    fields: [
+      { name: 'name', label: 'Name', required: true },
+      { name: 'phone', label: 'Phone Number', type: 'tel', required: true },
+      { name: 'email', label: 'Personal Email ID', type: 'email', required: true },
+      { name: 'college', label: 'College Name', required: true },
+    ],
+  },
+  {
+    title: 'Health Check: Campus Club Insights',
+    fields: [
+      { name: 'leadsRecruited', label: 'Is your 12 people Leads team recruited?', help: '(Includes heads & leads)', type: 'radio', options: YN, required: true },
+      { name: 'coreMembers', label: 'How many core members does your team have?', help: '(Includes 40 cores layer)', type: 'number', required: true },
+      { name: 'crewMembers', label: 'How many crew members does your team have?', help: '(Does not include the Community layer below the core team)', type: 'number', required: true },
+      { name: 'communityMembers', label: 'How many community members does your team have?', help: 'This includes your regular event attendees.', type: 'number', required: true },
+      { name: 'whatsappLink', label: 'Attach the link to your Under25 club whatsapp community', placeholder: 'https://chat.whatsapp.com/…', required: true },
+      { name: 'takeoffCall', label: 'Have you had your team takeoff call with Under25 yet?', help: 'These calls are to train your team members for their roles!', type: 'radio', options: YN, required: true },
+      { name: 'takeoffDate', label: 'What is your preferred date and time for the takeoff call?', help: 'Write "Already done" if the call is done with your team.', required: true },
+    ],
+  },
+  {
+    title: 'Health Check: Community Experience Insights',
+    fields: [
+      { name: 'conducted', label: 'Have you conducted any Community events/Experiences?', help: '(Only Under25 events will count)', type: 'radio', options: YN, required: true },
+      { name: 'eventsCount', label: 'How many Events or Experiences have you conducted?', type: 'number', required: true },
+      { name: 'eventsDetail', label: 'What events did you conduct? Be as detailed as you can!', type: 'textarea', required: true },
+      { name: 'totalAttendees', label: 'How many total attendees of all events combined?', type: 'number', required: true },
+      { name: 'eventPictures', label: 'Submit some pictures of the events! (Drive link)', placeholder: 'https://drive.google.com/…' },
+      { name: 'plannedNext', label: 'What are the Events and Experiences that you have planned for next month?', help: '(List down below with dates)', required: true },
+    ],
+  },
+  {
+    title: 'Health Check: Instagram Page Insights',
+    fields: [
+      { name: 'hasInstagram', label: 'Do you have an Instagram page for your campus?', type: 'radio', options: YN, required: true },
+      { name: 'pageStatus', label: 'Current status of your Instagram Page', help: 'Choose carefully', type: 'select', options: ['Active page', 'Private page', 'No Instagram page', 'Other'], required: true, other: true },
+    ],
+  },
+  {
+    title: 'Health Check: Instagram Page Insights',
+    fields: [
+      { name: 'igUsername', label: 'Your Campus Page Instagram Username', required: true },
+      { name: 'igUrl', label: 'Your Campus Page Instagram URL', required: true, placeholder: 'https://www.instagram.com/…' },
+      { name: 'followers', label: 'Total number of followers', type: 'number', required: true },
+      { name: 'reels', label: 'Number of reels posted', help: 'During this month', type: 'number', required: true },
+      { name: 'posts', label: 'Total number of static posts', help: '(This is excluding the reels) During this month', type: 'number', required: true },
+      { name: 'stories', label: 'Total number of stories posted', help: 'During this month', type: 'number', required: true },
+      { name: 'views', label: 'Overall views on the page', help: 'Get this from the professional dashboard (Filter to 30 days)', type: 'number', required: true },
+      { name: 'viewers', label: 'Overall viewers on the page', help: 'Get this from the professional dashboard', type: 'number', required: true },
+      { name: 'profileVisits', label: 'Overall profile visits on the page', help: 'Get this from the professional dashboard (Filter to 30 days)', type: 'number', required: true },
+      { name: 'netFollowers', label: 'Net followers on the page', help: '(from professional dashboard)', type: 'number', required: true },
+      { name: 'interactions', label: 'Overall Interactions on the page', help: 'Get this from the professional dashboard (Filter to 30 days)', type: 'number', required: true },
+      { name: 'likes', label: 'Total number of likes', help: 'Get this from the professional dashboard (Filter to 30 days)', type: 'number', required: true },
+      { name: 'comments', label: 'Total number of comments', help: 'Get this from the professional dashboard (Filter to 30 days)', type: 'number', required: true },
+      { name: 'topReelViews', label: 'Total number of views', help: '(on the top performing reel)', type: 'number', required: true },
+      { name: 'topReelLink', label: 'Link to your top performing reel', required: true, placeholder: 'https://www.instagram.com/reel/…' },
+      { name: 'topReelLikes', label: 'Total number of likes', help: '(on the top performing reel)', type: 'number', required: true },
+      { name: 'topReelShares', label: 'Total number of shares', help: '(on the top performing reel)', type: 'number', required: true },
+      { name: 'whyWorked', label: 'Why do you think this worked?', type: 'textarea', required: true },
+      { name: 'screenshotFollowers', label: 'Screenshot of total followers (Drive link)', help: '(Filter the days as Last 30 days)', required: true, placeholder: 'https://drive.google.com/…' },
+      { name: 'screenshotDashboard', label: 'Screenshot of Professional Dashboard (Drive link)', help: '(Filter the days as Last 30 days)', required: true, placeholder: 'https://drive.google.com/…' },
+      { name: 'anythingElse', label: 'Anything else you want to tell us?', type: 'textarea', required: true },
+    ],
+  },
 ];
+export const INSIGHT_FORM = INSIGHT_SECTIONS.flatMap((s) => s.fields);
 
 export const SUCCESSOR_FORM = [
   { name: 'name', label: 'Their name', required: true },

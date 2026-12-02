@@ -3,8 +3,10 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-export function createSheetMock(props = { ADMIN_KEY: 'test-admin-key', WRITE_TOKEN: 'test-token' }) {
+export function createSheetMock(props = { ADMIN_KEY: 'test-admin-key', WRITE_TOKEN: 'test-token' }, opts = {}) {
   const tabs = new Map(); // name -> 2D array of cells
+  const files = []; // files saved by DriveApp
+  const responses = opts.responses || []; // fake Google Form responses
 
   const makeSheet = (name) => ({
     getName: () => name,
@@ -23,7 +25,18 @@ export function createSheetMock(props = { ADMIN_KEY: 'test-admin-key', WRITE_TOK
 
   const ctx = {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this; } }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k], setProperty: (k, v) => { props[k] = v; } }) },
+    Utilities: {
+      base64Decode: (b) => [...Buffer.from(b, 'base64')],
+      newBlob: (bytes, mime, name) => ({ bytes, mime, name }),
+      formatDate: (d, tz, f) => (f === 'yyyyMMdd' ? '20261202' : '20261202-101500'),
+    },
+    DriveApp: {
+      getFoldersByName: () => ({ hasNext: () => true, next: () => ({ createFile: (blob) => { files.push(blob); return { getUrl: () => `https://drive.google.com/file/d/MOCK${files.length}/view` }; } }) }),
+      createFolder: () => { throw new Error('should reuse the folder in tests'); },
+    },
+    FormApp: { openById: (id) => ({ getTitle: () => `Form ${id.slice(0, 4)}`, getResponses: () => responses.map((r) => ({ getId: () => r.id, getTimestamp: () => new Date(r.at), getRespondentEmail: () => r.email || '', getItemResponses: () => Object.entries(r.answers).map(([t, v]) => ({ getItem: () => ({ getTitle: () => t }), getResponse: () => v })) })) }) },
+    Number,
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: {
       getActive: () => ({
@@ -40,6 +53,7 @@ export function createSheetMock(props = { ADMIN_KEY: 'test-admin-key', WRITE_TOK
 
   return {
     tabs,
+    files,
     // simulates one POST from the dashboard; returns the parsed JSON reply
     post: (body) => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text),
   };

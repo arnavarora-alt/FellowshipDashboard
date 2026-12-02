@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { USERS } from '../data/roles';
 import { APPROVER_TEXT, canApprove } from '../lib/approvals';
+import { certSvg, CERT_TYPES } from '../lib/certificate';
 import { TASKS, APPLICATIONS, EVENTS, SEED_SIGNUPS, SEED_REPORTS, SEED_AGREEMENTS, SEED_CRED, SPOTLIGHT_SEED, PARTNERS, PARTNER_LEADERS, PEOPLE } from '../data/mock';
 import { instagramUrl } from '../data/links';
 import { flushQueue, pushRow } from '../lib/sheet';
@@ -24,6 +25,7 @@ const fresh = () => ({
   spotlight: SPOTLIGHT_SEED,
   photos: {}, // single profile photos keyed by structure node / person
   handles: {}, // public club page handle per college (from the Fellow's login form)
+  certRequests: [], // certificate requests waiting for approval
   eventAssign: [],
 });
 
@@ -75,7 +77,7 @@ export function AppProvider({ children }) {
   const api = useMemo(() => {
     const who = () => ({ userId: user?.id, name: user?.name, role: user?.role, college: user?.college, email: user?.email });
     const stamp = () => new Date().toISOString();
-    const mail = (s, to, subject, body) => ({ ...s, outbox: [{ id: `m${Date.now()}${Math.random().toString(36).slice(2, 5)}`, to, subject, body, at: new Date().toISOString() }, ...s.outbox] });
+    const mail = (s, to, subject, body, attachment) => ({ ...s, outbox: [{ id: `m${Date.now()}${Math.random().toString(36).slice(2, 5)}`, to, subject, body, attachment, at: new Date().toISOString() }, ...s.outbox] });
     const makeAccount = (s, req) => {
       const base = `${PREFIX[req.role]}-${slug(req.college)}`;
       const n = s.accounts.filter((a) => a.id.startsWith(base)).length + 1;
@@ -157,6 +159,28 @@ export function AppProvider({ children }) {
       },
       sendMail: (to, subject, body) => setState((s) => mail(s, to, subject, body)),
 
+      /* ----- certificates ----- */
+      addCertRequest(r) {
+        const req = { id: `cr${Date.now()}`, status: 'pending', at: new Date().toISOString(), userId: user.id, name: user.name, email: user.email, role: user.role, college: user.college, ...r };
+        pushRow('certificate-request', { ...req });
+        setState((s) => ({ ...s, certRequests: [req, ...s.certRequests] }));
+        toast('Requested. You get the certificate by email once it is approved.');
+      },
+      decideCert(id, status, by) {
+        const r = state.certRequests.find((x) => x.id === id);
+        if (!r) return;
+        pushRow('certificate-decision', { id, at: stamp(), status, by, name: r.name, email: r.email, type: r.type, college: r.college });
+        setState((s) => {
+          const next = { ...s, certRequests: s.certRequests.map((x) => (x.id === id ? { ...x, status, by, decidedAt: new Date().toISOString() } : x)) };
+          if (status === 'approved') {
+            const note = (CERT_TYPES.find((t) => t[0] === r.type) || [])[1] || r.type;
+            return mail(next, r.email, `Your Under25 certificate: ${r.type}`, `Hi ${r.name.split(' ')[0]},\n\nYour certificate request for "${r.type}" was approved by ${by}. Your certificate is attached.\n\nSafe, Seen and Celebrated,\nTeam Under25`, { name: `under25-certificate-${r.type.toLowerCase().replace(/\s+/g, '-')}.svg`, svg: certSvg(r.name, r.type, note, r.college) });
+          }
+          return mail(next, r.email, `About your Under25 certificate request`, `Hi ${r.name.split(' ')[0]},\n\nWe could not approve your request for "${r.type}" this time. Reach out to your Fellow or the Under25 Care team if you think this is a mistake.\n\nTeam Under25`);
+        });
+        toast(status === 'approved' ? 'Approved. The certificate was emailed.' : 'Declined. The person was emailed.');
+      },
+
       /* ----- tasks, events, reports ----- */
       addTask: (t) => setState((s) => ({ ...s, tasks: [{ ...t, id: `t${Date.now()}`, status: 'todo' }, ...s.tasks] })),
       setTaskStatus: (id, status) => setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, status } : t)) })),
@@ -169,7 +193,7 @@ export function AppProvider({ children }) {
       })); },
       setEventStatus: (id, status) => { pushRow('event-decision', { id, at: stamp(), status, by: user?.name, title: state.listedEvents.find((e) => e.id === id)?.title }); return setState((s) => ({ ...s, listedEvents: s.listedEvents.map((e) => (e.id === id ? { ...e, status } : e)) })); },
       saveReport: (eventId, report) => setState((s) => ({ ...s, reports: { ...s.reports, [eventId]: report } })),
-      setApplication: (id, patch) => { pushRow('application-decision', { id, at: stamp(), by: user?.name, ...patch, name: state.applications.find((a) => a.id === id)?.name }); return setState((s) => ({ ...s, applications: s.applications.map((a) => (a.id === id ? { ...a, ...patch } : a)) })); },
+      setApplication: (id, patch) => { pushRow('application-decision', { id, at: stamp(), by: user?.name, ...patch, name: patch.applicant || state.applications.find((a) => a.id === id)?.name }); return setState((s) => ({ ...s, applications: s.applications.some((a) => a.id === id) ? s.applications.map((a) => (a.id === id ? { ...a, ...patch } : a)) : [...s.applications, { id, ...patch }] })); },
       addCall: (c) => setState((s) => ({ ...s, calls: [{ ...c, id: `c${Date.now()}` }, ...s.calls] })),
       removeCall: (id) => setState((s) => ({ ...s, calls: s.calls.filter((c) => c.id !== id) })),
       addEventAssign: (a) => setState((s) => ({ ...s, eventAssign: [{ ...a, id: `ea${Date.now()}` }, ...s.eventAssign] })),
@@ -194,8 +218,8 @@ export function AppProvider({ children }) {
       },
       isPartner: (college) => PARTNERS.includes(college) || state.agreements.some((a) => a.college === college && a.status === 'approved'),
       setPhoto: (key, data) => setState((s) => ({ ...s, photos: { ...s.photos, [key]: data } })),
-      addSpotlight: (b) => setState((s) => ({ ...s, spotlight: [{ ...b, id: `sp${Date.now()}` }, ...s.spotlight] })),
-      removeSpotlight: (id) => setState((s) => ({ ...s, spotlight: s.spotlight.filter((b) => b.id !== id) })),
+      addSpotlight: (b) => { const id = `sp${Date.now()}`; pushRow('spotlight', { ...b, id, at: stamp(), by: user?.name }); return setState((s) => ({ ...s, spotlight: [{ ...b, id }, ...s.spotlight] })); },
+      removeSpotlight: (id) => { pushRow('spotlight', { id, op: 'remove', at: stamp(), by: user?.name }); return setState((s) => ({ ...s, spotlight: s.spotlight.filter((b) => b.id !== id) })); },
 
       resetDemo: () => { setState(fresh()); toast('Demo data reset'); },
     };

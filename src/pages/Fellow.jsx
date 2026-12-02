@@ -10,7 +10,7 @@ import { CLUB_AWARD_FORM, CRED_FORM, SUMMIT_FORM } from '../data/forms';
 import { EVENTS } from '../data/mock';
 import { fmtDate, fmtFull, relDay } from '../lib/utils';
 import playbookPdf from '../assets/playbook.pdf?url';
-import { ART } from '../lib/assets';
+import { ART, PHOTOS } from '../lib/assets';
 
 /* ------------------------------ Playbook (Fellow only) ------------------------------ */
 export function Playbook() {
@@ -186,7 +186,7 @@ export function CollegeStatus() {
               <span className="tag tag-ink"><Icon name="Sparkles" size={12} /> Highlights</span>
               <div className="hl-thumbs">
                 {(recent.length ? recent : [null, null, null]).slice(0, 3).map((x, i) => (
-                  x?.r.cover ? <img key={i} className="hl-img" src={x.r.cover} alt="" /> : <span key={i} className={`hl-img hl-${i}`}><img src={ART[['trophy-yellow', 'ok-orange', 'shapes-green'][i]]} alt="" /></span>
+                  x?.r.cover ? <img key={i} className="hl-img" src={x.r.cover} alt="" /> : <span key={i} className={`hl-img ph hl-${i}`}><img src={PHOTOS[['crowd', 'letters', 'cheer'][i]]} alt="" loading="lazy" /></span>
                 ))}
               </div>
               <p className="small" style={{ marginTop: 10, opacity: 0.88 }}>{recent.length ? `${recent[0].e.title}: ${recent[0].r.attendees} people came.` : 'Recent event pictures show up here after an event report.'}</p>

@@ -10,7 +10,8 @@ const token = () => SHEET_TOKEN || store('u25.sheetToken');
 export const sheetOn = () => !!sheetUrl();
 
 // Flat, sheet-friendly row: arrays joined, big blobs (photos) dropped.
-export const flatRow = (o = {}) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => {
+export const flatRow = (o = {}, keepPhoto = false) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => {
+  if (keepPhoto && k === 'photo' && typeof v === 'string' && v.length < 44000) return [k, v];
   if (Array.isArray(v)) return [k, v.filter((x) => typeof x !== 'string' || !x.startsWith('data:')).join(', ')];
   if (typeof v === 'string' && v.startsWith('data:')) return [k, '[photo kept in the dashboard]'];
   if (v && typeof v === 'object') return [k, JSON.stringify(v)];
@@ -40,7 +41,7 @@ export async function flushQueue() {
 // Fire and forget. Never throws, never blocks the form.
 export function pushRow(type, row) {
   if (!sheetOn()) return;
-  const item = { type, row: flatRow(row) };
+  const item = { type, row: flatRow(row, type === 'spotlight') };
   send(item).catch(() => writeQueue([...readQueue(), item]));
 }
 
@@ -59,3 +60,33 @@ export const adminKey = {
   set: (k) => { try { sessionStorage.setItem('u25.adminKey', k); } catch { /* ignore */ } },
   clear: () => { try { sessionStorage.removeItem('u25.adminKey'); } catch { /* ignore */ } },
 };
+
+// Uploads a CV (or other small document) through the sheet backend into the owner's Drive and returns its link.
+export async function uploadFile(file) {
+  const data = await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(new Error('That file could not be read.'));
+    r.readAsDataURL(file);
+  });
+  const res = await fetch(sheetUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'upload', token: token(), name: file.name, mime: file.type, data }) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Upload failed');
+  return j.url;
+}
+
+// Fellowship application form responses (read through the script with the admin key).
+export async function readApplications(key) {
+  const res = await fetch(sheetUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'applications', key }) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Could not read the applications');
+  return j;
+}
+
+// Public, non-sensitive tabs (Spotlight banners). No key needed.
+export async function readPublic() {
+  const res = await fetch(sheetUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'public' }) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Could not read the banners');
+  return j.tabs || {};
+}

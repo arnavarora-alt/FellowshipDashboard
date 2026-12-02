@@ -21,3 +21,11 @@ export const canApprove = (user, s) => {
   if (user.role === 'hoo') return s.role === 'core' && s.team === 'Operations';
   return false;
 };
+
+// Certificate requests: the admin team approves anyone; a Fellow approves people from their own college (not other Fellows).
+export const canApproveCert = (user, r) => {
+  if (!user || r.status !== 'pending') return false;
+  if (user.role === 'admin') return true;
+  if (user.role !== 'fellow') return false;
+  return (user.college || '').toLowerCase() === (r.college || '').toLowerCase() && r.role !== 'fellow';
+};

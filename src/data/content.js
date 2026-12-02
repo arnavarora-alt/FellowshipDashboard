@@ -66,7 +66,7 @@ export const PLAQUE = [
 ];
 
 export const PROGRAM_CAL = [
-  { m: 'January', items: ['Student talent hunt: main stage'], how: 'Treat the main stage as the finale. Lock judges, polls and content early so every campus has a moment to share.' },
+  { m: 'January', items: ['Mid-year check-ins'], how: 'Check in with every Fellow and keep the posting rhythm going after the exams.' },
   { m: 'February', items: ['Second challenge'], how: 'Brief the second challenge in week one with an example, then check mid-month which campuses have posted.' },
   { m: 'March', items: ['Campus Awards nominations', 'Fellowship handovers', 'Yearly insight form', 'Fellowship testimonials'], how: 'Four jobs run at once. Sequence the asks so no Fellow gets all four on the same day.' },
   { m: 'April', items: ['Campus Awards ceremony', 'Fellowship closure', 'Dear Future Self ritual'], how: 'Close the year well: the ceremony, a warm closure for every Fellow and the ritual.' },
@@ -76,7 +76,7 @@ export const PROGRAM_CAL = [
   { m: 'August', items: ['Final interviews', 'Kickoff', 'Page launch', 'Team recruitment starts'], how: 'Everything lands together. Give Fellows a clear first-week checklist.' },
   { m: 'September', items: ['Team launch', 'First on-ground event', '1st milestone', '1st unlock'], how: 'Teams launch, Club Orientation runs and Milestone 1 unlocks the first rewards.' },
   { m: 'October', items: ['Daan Utsav', 'Club page milestone', 'Team’s first challenge'], how: 'A cause-led month. Track the club page milestone and brief the first team challenge.' },
-  { m: 'November', items: ['Under25 Plaque launch', 'Student talent hunt launch', 'Mid-year reviews'], how: 'Launch the Plaque and the talent hunt. Use mid-year reviews to spot who needs support.' },
+  { m: 'November', items: ['Under25 Plaque launch', 'Mid-year reviews'], how: 'Launch the Plaque. Use mid-year reviews to spot who needs support.' },
   { m: 'December', items: ['Campus Awards launch', 'Fellowship intake 2'], how: 'Launch Campus Awards categories and criteria, and run the second intake.' },
 ];
 

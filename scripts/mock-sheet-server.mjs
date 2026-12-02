@@ -4,7 +4,10 @@
 import http from 'node:http';
 import { createSheetMock } from './sheet-mock.mjs';
 
-const mock = createSheetMock();
+// a few fake application form responses so the Applications page has something to show
+const names = ['Tanvi Kulkarni', 'Aman Verma', 'Riya Choudhary', 'Sahil Desai', 'Lakshmi Pillai', 'Manav Bose'];
+const responses = names.map((n, i) => ({ id: `resp${i + 1}`, at: new Date(Date.now() - i * 86400000).toISOString(), email: `${n.split(' ')[0].toLowerCase()}@example.com`, answers: { 'Full Name (as per your Aadhaar Card) 🙋‍♀️': n, 'College Name': ['Symbiosis', 'CBIT', 'JECRC', 'KC College', 'Christ University', 'LNMIIT'][i], 'City of your College': ['Pune', 'Hyderabad', 'Jaipur', 'Mumbai', 'Bengaluru', 'Jaipur'][i], 'Tell us what year do you study in?': '2nd year', 'Email Address📩': `${n.split(' ')[0].toLowerCase()}@example.com`, 'Contact Number': '+91 90000 5000' + i, 'Why do you want to be an Under25 Fellow?': 'I want to bring my campus together.' } }));
+const mock = createSheetMock(undefined, { responses });
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json' };
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }

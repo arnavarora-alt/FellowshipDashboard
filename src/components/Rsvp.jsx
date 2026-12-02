@@ -5,7 +5,7 @@ import { gcalLink } from '../lib/image';
 // RSVP rules:
 //  - digital sessions (Weekly Hang, Draft Room, Townhall, Academy): RSVP happens on Google Calendar, for everyone
 //  - on-ground events: only community members RSVP (core team, HoO, HoC and Fellow run them, admin only watches)
-//  - city meetups and the talent hunt: RSVP in the app for every role except admin
+//  - city meetups: RSVP in the app for every role except admin
 export const canRsvpInApp = (e, role) => {
   if (e.digital || role === 'admin') return false;
   if (e.type === 'On-ground') return role === 'community';

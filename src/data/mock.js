@@ -57,7 +57,6 @@ export const EVENTS = [
   { id: 'e5', title: 'Bengaluru City Meetup: office edition', type: 'City meetup', when: inDays(6, 16), where: 'Under25 Office', city: 'Bengaluru', cap: 120, going: 86, leaders: false, text: 'House game, learning circle, jam session and the letters wall.' },
   { id: 'e6', title: 'Fellows-only strategy meetup', type: 'City meetup', when: inDays(8, 17), where: 'Under25 Office', city: 'Bengaluru', cap: 40, going: 22, leaders: true, text: 'Goal setting for the next semester. Fellows only.' },
   { id: 'e7', title: 'Monthly Townhall', type: 'Session', when: inDays(9, 18), where: 'Online', city: 'All', cap: 600, going: 311, leaders: false, text: 'Updates and opportunities for the wider community.' },
-  { id: 'e8', title: 'Student talent hunt: round 1 auditions', type: 'Talent hunt', when: inDays(10, 14), where: 'BNMIT Auditorium', city: 'Bengaluru', cap: 200, going: 58, leaders: false, text: 'Singers, dancers, comics, bands. Audition or come cheer.' },
   { id: 'e9', title: 'Academy Session: storytelling that sticks', type: 'Session', when: inDays(12, 18), where: 'Online', city: 'All', cap: 500, going: 187, leaders: false, text: 'An industry expert on telling stories people remember.' },
   { id: 'e10', title: 'Cubbon Park meetup', type: 'City meetup', when: inDays(13, 16), where: 'Cubbon Park', city: 'Bengaluru', cap: 90, going: 33, leaders: false, text: 'Social-space meetup. Bring a friend from another college.' },
   { id: 'e11', title: 'Hyderabad City Meetup', type: 'City meetup', when: inDays(15, 16), where: 'Charminar side venue', city: 'Hyderabad', cap: 100, going: 47, leaders: false, text: 'Meet Fellows and members across Hyderabad colleges.' },
@@ -73,7 +72,7 @@ export const TASKS = [
   { id: 't-fellow-agree', to: '/campusagreement', auto: 'agreement', title: 'Get the Campus Agreement signed', text: 'The legal agreement your college management signs to officiate the Under25 club. Upload the signed copy. This stays on your list until it is approved.', assignee: 'fellow-bnmit', due: inDays(14), status: 'todo', by: 'Under25 Team', priority: 'High' },
   { id: 't-hygiene', to: '/hygiene', title: 'Run the club page hygiene check', text: 'Handle, bio, logo, highlights and a first week of posts.', assignee: 'hoc-bnmit', due: inDays(2), status: 'todo', by: 'Ananya Rao', priority: 'High' },
   { id: 't-launch', title: 'Publish the team launch post', text: 'One feedbreaker post plus one post for each position, so each person is seen.', assignee: 'hoc-bnmit', due: inDays(3), status: 'todo', by: 'Ananya Rao', priority: 'High' },
-  { id: 't-calendar', title: 'Draft the 4-week content calendar', text: 'Include the Plaque launch and the talent hunt. Share it in the Draft Room.', assignee: 'hoc-bnmit', due: inDays(6), status: 'todo', by: 'Ananya Rao', priority: 'Medium' },
+  { id: 't-calendar', title: 'Draft the 4-week content calendar', text: 'Include the Plaque launch and the Campus Awards launch. Share it in the Draft Room.', assignee: 'hoc-bnmit', due: inDays(6), status: 'todo', by: 'Ananya Rao', priority: 'Medium' },
   { id: 't-hoo-check', title: 'Finalise the Club Orientation checklist', text: 'Venue, sound, check-in desk, volunteers, first-aid.', assignee: 'hoo-bnmit', due: inDays(2), status: 'doing', by: 'Ananya Rao', priority: 'High' },
   { id: 't-hoo-partner', title: 'Collect 3 sponsor leads', text: 'With the Brand Lead. Keep proof for brand payouts.', assignee: 'hoo-bnmit', due: inDays(9), status: 'todo', by: 'Ananya Rao', priority: 'Low' },
   { id: 't-core-first', title: 'Introduce yourself to your lead team', text: 'Say who you are and which first small win you want to pick.', assignee: 'core-bnmit', due: inDays(2), status: 'todo', by: 'Kabir Shetty', priority: 'High' },
@@ -85,7 +84,6 @@ export const CONTENT_IDEAS = [
   { id: 'ci2', title: 'Meet the team: one post per position', format: 'Carousel', effort: 'Low', hook: 'Team launch posts using the Meet the Team templates.' },
   { id: 'ci3', title: '5MOP shoutout wall', format: 'Story', effort: 'Low', hook: 'Five minutes of praise turned into a story series.' },
   { id: 'ci4', title: 'Campus hidden spots', format: 'Reel', effort: 'Medium', hook: 'Five places only seniors know about.' },
-  { id: 'ci5', title: 'Talent hunt teaser: who is on stage', format: 'Reel', effort: 'High', hook: 'Quick intros of auditionees with a punchy edit.' },
   { id: 'ci6', title: 'Ask me anything with the HoO', format: 'Live', effort: 'Low', hook: 'Answer how events actually get planned.' },
   { id: 'ci7', title: 'Raw footage to final cut', format: 'Reel', effort: 'Medium', hook: 'Show the edit. People love the before and after.' },
   { id: 'ci8', title: 'Winter clothes drive diary', format: 'Carousel', effort: 'Low', hook: 'Numbers, faces and where the clothes went.' },
@@ -96,7 +94,7 @@ export const CONTENT_IDEAS = [
 ];
 export const EVENT_IDEAS = [
   { id: 'ei1', title: 'Middle Name Game mixer', type: 'Culture', effort: 'Low', people: '30 to 80', budget: 'Under ₹2k', hook: 'A low-pressure icebreaker for new members.' },
-  { id: 'ei2', title: 'Open mic night', type: 'Talent', effort: 'Medium', people: '60 to 150', budget: '₹3k to ₹8k', hook: 'Feeds the student talent hunt.' },
+  { id: 'ei2', title: 'Open mic night', type: 'Talent', effort: 'Medium', people: '60 to 150', budget: '₹3k to ₹8k', hook: 'A stage for campus talent.' },
   { id: 'ei3', title: 'Clothes and books drive', type: 'Cause', effort: 'Low', people: '20 to 60', budget: 'Under ₹2k', hook: 'Easy to run and easy to show on camera.' },
   { id: 'ei4', title: 'Campus quiz league', type: 'Competition', effort: 'Medium', people: '80 to 200', budget: '₹2k to ₹6k', hook: 'Team quiz with a leaderboard across departments.' },
   { id: 'ei5', title: 'Letter writing evening', type: 'Culture', effort: 'Low', people: '25 to 70', budget: 'Under ₹1k', hook: 'Appreciation letters, anonymous or signed.' },
@@ -126,7 +124,6 @@ export const EVENT_CHECKLIST = {
 
 export const UPDATES = [
   { id: 'n1', title: 'The Under25 Plaque is live', text: 'Reach 3,000 followers for Silver, 10,000 for Gold and 20,000 for Purple on your club page.', tag: 'Under25', when: inDays(-1), pin: true, href: '/milestones' },
-  { id: 'n2', title: 'Student talent hunt launches this month', text: 'First round in December, main stage in January. Perform, volunteer or just show up.', tag: 'Opportunity', when: inDays(-2), href: '/talenthunt' },
   { id: 'n3', title: 'Bengaluru city meetup is open', text: 'Office meetup with a learning circle, a jam session and the letters wall.', tag: 'Event', when: inDays(-3), href: '/events?type=City%20meetup' },
   { id: 'n4', title: 'Campus Awards launch in December', text: '6 categories, 25 awards. Start collecting proof now: reports, screenshots and insights.', tag: 'Under25', when: inDays(-4), href: '/awards' },
   { id: 'n5', title: 'Core team applications are open', text: 'Join the Design, Content, Media, Tech, Finance, Culture, Partnerships, Marketing or Events team.', tag: 'Opportunity', when: inDays(-6), href: '/join' },
@@ -159,7 +156,6 @@ export const BRANDED = [
 ];
 export const CHALLENGES = [
   { id: 'c1', title: 'Cause-led drive', text: 'Run a donation or awareness drive and show it on camera.', due: inDays(-20), state: 'closed', points: 100, brief: 'Daan Utsav, October' },
-  { id: 'c2', title: 'Talent hunt content sprint', text: 'Post 5 pieces of content about your campus talent hunt in 10 days.', due: inDays(8), state: 'open', points: 150, brief: 'November challenge' },
   { id: 'c3', title: 'Follow-up: 1,000 follower push', text: 'Grow the club page by 250 followers in 21 days with a posting rhythm.', due: inDays(21), state: 'open', points: 200, brief: 'Plaque warm-up' },
   { id: 'c4', title: 'Second challenge', text: 'Briefed in week one of February with an example. Check back then.', due: inDays(70), state: 'soon', points: 150, brief: 'February' },
 ];
@@ -184,22 +180,10 @@ export const REACH_SERIES = [3.1, 3.8, 4.2, 5.6, 5.1, 6.9, 7.4, 9.8, 8.7, 11.2, 
 export const POSTS_SERIES = [2, 3, 3, 4, 2, 5, 4, 5, 6, 4, 5, 7];
 export const EVENT_SERIES = [{ m: 'Sep', held: 2, att: 140 }, { m: 'Oct', held: 4, att: 330 }, { m: 'Nov', held: 3, att: 290 }, { m: 'Dec', held: 0, att: 0, plan: 4 }];
 
-export const TALENT = {
-  stage: 'Round 1',
-  stages: ['Launch (Nov)', 'Round 1 (Dec)', 'Semi-final (Jan)', 'Main stage (Jan)'],
-  stats: [['Auditions open', '412'], ['Campuses', '23'], ['Performers', '188'], ['Votes cast', '5.4k']],
-  board: [
-    { name: 'The Last Bench', kind: 'Band', college: 'DSCE', votes: 842 },
-    { name: 'Nisha & Co', kind: 'Dance', college: 'Mithibai College', votes: 791 },
-    { name: 'Karthik P', kind: 'Stand-up', college: 'RVCE', votes: 703 },
-    { name: 'Beatbox Bureau', kind: 'Beatbox', college: 'Symbiosis', votes: 655 },
-    { name: 'Aanya Sen', kind: 'Vocals', college: 'BNMIT', votes: 612 },
-  ],
-};
 export const TEAM_OPENINGS = ['Design Lead', 'Content Lead', 'Media Lead', 'Technical Lead', 'Events Lead', 'Culture Lead', 'Marketing Lead', 'Brand Lead', 'Finance Lead'];
 export const WORK_WITH_US = [
   { t: 'Volunteer at an event', d: 'Check-in desk, crowd flow, stage help. A certificate for every shift.' },
-  { t: 'Perform at an event', d: 'Music, dance, comedy, spoken word. Open mics and the talent hunt.' },
+  { t: 'Perform at an event', d: 'Music, dance, comedy, spoken word. Open mics and campus shows.' },
   { t: 'Work with Under25', d: 'Limited jobs and internships open to Fellows as they graduate.' },
   { t: 'Partner with us', d: 'Brands and clubs who want to run something with the community.' },
 ];
@@ -245,7 +229,7 @@ export const QNA = [
 
 /* ======================= v2 additions ======================= */
 EVENTS.forEach((e) => {
-  if (e.type === 'On-ground' || e.type === 'Talent hunt') e.college = 'BNMIT';
+  if (e.type === 'On-ground') e.college = 'BNMIT';
   e.digital = e.type === 'Session';
 });
 EVENTS.push(
@@ -264,21 +248,20 @@ export const CAMPUS_FEED = [
   { id: 'cf3', college: 'REVA University', city: 'Bengaluru', title: 'Clothes and books drive', kind: 'Hosting', when: inDays(7, 11), text: 'Collect, sort and donate. Volunteers needed.' },
   { id: 'cf4', college: 'CBIT', city: 'Hyderabad', title: 'Campus quiz league', kind: 'Hosting', when: inDays(9, 15), text: 'Eight departments, one trophy.' },
   { id: 'cf5', college: 'JECRC', city: 'Jaipur', title: 'Portfolio review day', kind: 'Hosting', when: inDays(11, 14), text: 'Designers get feedback from seniors.' },
-  { id: 'cf6', college: 'Mithibai College', city: 'Mumbai', title: 'Talent hunt auditions', kind: 'Hosting', when: inDays(12, 15), text: 'Round 1 auditions open to everyone.' },
 ];
 export const RECENT_PHOTOS = [
-  { id: 'rp1', college: 'DSCE', title: 'Club Orientation', when: inDays(-4), art: 'shapes-yellow', tone: 'yellow', instagram: 'https://www.instagram.com/' },
-  { id: 'rp2', college: 'Symbiosis', title: 'Letter writing evening', when: inDays(-6), art: 'ok-purple', tone: 'purple', instagram: 'https://www.instagram.com/' },
-  { id: 'rp3', college: 'REVA University', title: 'Daan Utsav drive', when: inDays(-8), art: 'shapes-green', tone: 'green', instagram: 'https://www.instagram.com/' },
-  { id: 'rp4', college: 'CBIT', title: 'Open mic night', when: inDays(-10), art: 'ok-orange', tone: 'orange', instagram: 'https://www.instagram.com/' },
-  { id: 'rp5', college: 'JECRC', title: 'Silent disco walk', when: inDays(-12), art: 'trophy-yellow', tone: 'yellow', instagram: 'https://www.instagram.com/' },
+  { id: 'rp1', college: 'DSCE', title: 'Club Orientation', when: inDays(-4), art: 'shapes-yellow', tone: 'yellow', photo: 'crowd', instagram: 'https://www.instagram.com/' },
+  { id: 'rp2', college: 'Symbiosis', title: 'Letter writing evening', when: inDays(-6), art: 'ok-purple', tone: 'purple', photo: 'letters', instagram: 'https://www.instagram.com/' },
+  { id: 'rp3', college: 'REVA University', title: 'Daan Utsav drive', when: inDays(-8), art: 'shapes-green', tone: 'green', photo: 'mic', instagram: 'https://www.instagram.com/' },
+  { id: 'rp4', college: 'CBIT', title: 'Open mic night', when: inDays(-10), art: 'ok-orange', tone: 'orange', photo: 'speaker', instagram: 'https://www.instagram.com/' },
+  { id: 'rp5', college: 'JECRC', title: 'Silent disco walk', when: inDays(-12), art: 'trophy-yellow', tone: 'yellow', photo: 'hands', instagram: 'https://www.instagram.com/' },
 ];
 
 // Banners pinned on top of Home. Event and session banners are built from real events at render time.
 export const SPOTLIGHT_SEED = [
   { id: 'sp-mvp', kind: 'MVPs of the month', title: 'MVPs of the Month', sub: 'October edition. See who made the cut.', cta: 'See the post', href: 'https://www.instagram.com/', tone: 'purple', art: 'trophy-purple' },
   { id: 'sp-stand', kind: 'Community standouts', title: 'Community standouts', sub: 'Shoutouts for people who made the community better this week.', cta: 'Read shoutouts', href: '/weeklyhang', tone: 'yellow', art: 'ok-yellow' },
-  { id: 'sp-chal', kind: 'Challenge of the month', title: 'Talent hunt content sprint', sub: 'Post 5 pieces about your campus talent hunt in 10 days.', cta: 'Take the challenge', href: '/challenges', tone: 'green', art: 'arrow-green' },
+  { id: 'sp-chal', kind: 'Challenge of the month', title: '1,000 follower push', sub: 'Grow your club page by 250 followers in 21 days with a posting rhythm.', cta: 'Take the challenge', href: '/challenges', tone: 'green', art: 'arrow-green' },
 ];
 
 // Demo sign-up requests waiting for approval at BNMIT, so each approver has something to act on.

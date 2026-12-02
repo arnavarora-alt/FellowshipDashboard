@@ -17,7 +17,6 @@ function Deadlines({ tasks }) {
     ...tasks.filter((t) => t.status !== 'done').map((t) => ({ k: t.id, t: t.title, d: t.locked ? t.unlock : t.due, kind: t.mandatory ? 'Mandatory' : 'Task', note: t.locked ? 'Opens on this date' : '' })),
     ...events.map((e) => ({ k: e.id, t: e.title, d: e.when, kind: 'Event' })),
     { k: 'dl1', t: 'Campus Awards launch, categories go live', d: inDays(24), kind: 'Program' },
-    { k: 'dl2', t: 'Talent hunt round 1 auditions', d: inDays(10), kind: 'Program' },
     { k: 'dl3', t: 'Mid-year review call booked', d: inDays(14), kind: 'Program' },
   ].sort((a, b) => new Date(a.d) - new Date(b.d));
   return (

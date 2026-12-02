@@ -16,3 +16,6 @@ export const instagramUrl = (handle) => {
 // or paste the web app URL here. Empty means forms stay in the browser only.
 export const SHEET_URL = import.meta.env?.VITE_SHEET_URL || '';
 export const SHEET_TOKEN = import.meta.env?.VITE_SHEET_TOKEN || '';
+
+// Public link to the Fellowship application Google Form (share this with applicants).
+export const APPLICATION_FORM_URL = 'https://docs.google.com/forms/d/1DQkxtdZwKscgd81pznLy1uQA_16PEKO0fUuuXxOfBmg/viewform';

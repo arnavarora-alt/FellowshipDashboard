@@ -113,6 +113,7 @@ export function Mailbox() {
               <div className="row-between"><b>{m.subject}</b><span className="tiny dim">{new Date(m.at).toLocaleString('en-IN')}</span></div>
               <p className="small dim">To: {m.to}</p>
               <pre>{m.body}</pre>
+              {m.attachment && <a className="btn btn-sm" style={{ marginTop: 10 }} href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(m.attachment.svg)}`} download={m.attachment.name}>Download attachment: {m.attachment.name}</a>}
             </div>
           ))}
           {!state.outbox.length && <div className="empty">No emails yet. Sign up or approve a request to see one.</div>}

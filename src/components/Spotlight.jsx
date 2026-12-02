@@ -2,15 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import Icon from './Icon';
-import { ART, mascot } from '../lib/assets';
+import { ART, mascot, PHOTOS } from '../lib/assets';
 import { useApp, allEvents } from '../store/AppState';
 import { gcalLink } from '../lib/image';
 import { fmtDate, fmtTime } from '../lib/utils';
+import { useSpotlightItems } from '../lib/useSpotlight';
 
 // Pinned banners at the top of Home, modelled on the Under25 app's Spotlight section.
 // Event and session banners come from real events; MVPs, standouts and the challenge are managed by admin.
 export function useBanners() {
   const { state, user } = useApp();
+  const items = useSpotlightItems();
   return useMemo(() => {
     const now = new Date();
     const up = allEvents(state).filter((e) => new Date(e.when) >= now && (e.leaders ? user.role !== 'community' : true)).sort((a, b) => new Date(a.when) - new Date(b.when));
@@ -19,10 +21,16 @@ export function useBanners() {
       cta: 'RSVP on Google Calendar', href: gcalLink(e), tone: 'orange', mascot: true,
     }));
     const community = up.filter((e) => !e.digital && e.type !== 'On-ground').slice(0, 1).concat(up.filter((e) => e.type === 'On-ground' && e.city !== 'All').slice(0, 1)).map((e) => ({
-      id: `b-${e.id}`, kind: 'Upcoming community event', title: e.title, sub: `${fmtDate(e.when, { day: 'numeric', month: 'short' })} · ${e.where}`, cta: 'See event', href: `/events${e.type === 'City meetup' ? '?type=City%20meetup' : ''}`, tone: 'yellow', art: e.type === 'City meetup' ? 'shapes-yellow' : 'ok-yellow',
+      id: `b-${e.id}`, kind: 'Upcoming community event', title: e.title, sub: `${fmtDate(e.when, { day: 'numeric', month: 'short' })} · ${e.where}`, cta: 'See event', href: `/events${e.type === 'City meetup' ? '?type=City%20meetup' : ''}`, tone: 'yellow', art: e.type === 'City meetup' ? 'shapes-yellow' : 'ok-yellow', photo: e.type === 'City meetup' ? PHOTOS.circle : PHOTOS.crowd,
     }));
-    return [...sessions.slice(0, 1), ...community.slice(0, 1), ...state.spotlight.slice(0, 1), ...sessions.slice(1), ...state.spotlight.slice(1), ...community.slice(1)];
-  }, [state, user.role]);
+    // sessions an admin pinned (with a Zoom link, optional photo and audience)
+    const leader = user.role !== 'community';
+    const pinned = items.filter((b) => b.kind === 'Session' && b.when && new Date(b.when).getTime() > now.getTime() - 2 * 3600_000 && (b.audience !== 'leaders' || leader))
+      .sort((a, b) => new Date(a.when) - new Date(b.when))
+      .map((b) => ({ id: `b-${b.id}`, kind: 'Session', title: b.title, sub: `${fmtDate(b.when, { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(b.when)} IST${b.sub ? ` · ${b.sub}` : ''}`, cta: 'Join on Zoom', href: b.zoom, tone: b.tone || 'purple', photo: b.photo || '', mascot: !b.photo }));
+    const others = items.filter((b) => b.kind !== 'Session');
+    return [...pinned, ...sessions.slice(0, 1), ...community.slice(0, 1), ...others.slice(0, 1), ...sessions.slice(1), ...others.slice(1), ...community.slice(1)];
+  }, [state, items, user.role]);
 }
 
 function Banner({ b, index }) {
@@ -36,7 +44,7 @@ function Banner({ b, index }) {
         <span className="spot-cta">{b.cta} <Icon name={external ? 'ExternalLink' : 'ArrowRight'} size={16} /></span>
       </div>
       <div className="spot-art" aria-hidden="true">
-        {b.mascot ? <img src={mascot} alt="" className="spot-mascot" /> : <img src={ART[b.art] || ART['shapes-yellow']} alt="" className="spot-sticker" />}
+        {b.photo ? <img src={b.photo} alt="" className="spot-photo" /> : b.mascot ? <img src={mascot} alt="" className="spot-mascot" /> : <img src={ART[b.art] || ART['shapes-yellow']} alt="" className="spot-sticker" />}
       </div>
     </>
   );

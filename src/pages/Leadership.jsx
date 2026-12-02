@@ -145,7 +145,7 @@ export function Journey() {
 
 export function Milestones() {
   const followers = 1180;
-  const marks = [['Kickoff', 'August', 'done'], ['Club page launch', 'August', 'done'], ['Team recruitment', 'August', 'done'], ['Team launch', 'September', 'done'], ['First on-ground event', 'September', 'done'], ['Daan Utsav', 'October', 'done'], ['Under25 Plaque launch', 'November', 'now'], ['Student talent hunt', 'Nov to Jan', 'now'], ['Campus Awards', 'Dec to Apr', 'next'], ['Handovers', 'Apr to May', 'next']];
+  const marks = [['Kickoff', 'August', 'done'], ['Club page launch', 'August', 'done'], ['Team recruitment', 'August', 'done'], ['Team launch', 'September', 'done'], ['First on-ground event', 'September', 'done'], ['Daan Utsav', 'October', 'done'], ['Under25 Plaque launch', 'November', 'now'], ['Campus Awards', 'Dec to Apr', 'next'], ['Handovers', 'Apr to May', 'next']];
   return (
     <>
       <PageHead title="Milestones" sub="The moments that mark progress, and the incentives that keep effort visible." art="trophy-yellow" />

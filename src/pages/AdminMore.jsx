@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import Icon from '../components/Icon';
 import { Avatar, DataTable, Empty, Form, Modal, PageHead, SectionTitle, Stat, Tabs, Tag } from '../components/ui';
-import { CampusTag } from '../components/extra';
+import { CampusTag, PhotoPicker } from '../components/extra';
+import { useSpotlightItems } from '../lib/useSpotlight';
 import { SheetBar, mergeById, useSheet } from '../components/SheetBar';
 import { APPROVER_TEXT, canApprove, useApp } from '../store/AppState';
+import { canApproveCert } from '../lib/approvals';
 import { download, fmtDate, fmtFull, relDay, toCSV } from '../lib/utils';
 import { EVENTS, PARTNERS } from '../data/mock';
 
@@ -12,8 +14,9 @@ const ROLE_TONE = { fellow: 'yellow', hoc: 'purple', hoo: 'orange', core: 'green
 
 /* ---------------- Sign-up approvals (Fellow, HoC, HoO and admin) ---------------- */
 export function Approvals() {
-  const { state, user, approveSignup, rejectSignup } = useApp();
+  const { state, user, approveSignup, rejectSignup, decideCert } = useApp();
   const mine = state.signups.filter((s) => canApprove(user, s));
+  const certs = state.certRequests.filter((r) => canApproveCert(user, r));
   const recent = state.signups.filter((s) => s.status !== 'pending' && s.role !== 'community' && (user.role === 'admin' || s.college.toLowerCase() === user.college.toLowerCase())).slice(0, 6);
   const rule = {
     admin: 'You can approve anyone. Fellow requests are approved by the Under25 admin team.',
@@ -23,7 +26,7 @@ export function Approvals() {
   }[user.role];
   return (
     <>
-      <PageHead title="Sign-up approvals" sub="People who asked to join with a lead role. When you approve, their user ID and password are emailed to them." art="ok-yellow" />
+      <PageHead title="Approvals" sub="Sign-ups for lead roles and certificate requests. When you approve, the ID and password or the certificate is emailed to the person." art="ok-yellow" />
       <div className="stack">
         <div className="callout"><Icon name="UserCheck" /><div><b>{rule}</b><p className="small">Community members do not need approval. They get their ID and password as soon as they sign up.</p></div></div>
         <div className="grid g2">
@@ -45,7 +48,26 @@ export function Approvals() {
             </div>
           ))}
         </div>
-        {!mine.length && <Empty title="Nothing waiting for you" text="New requests from your college show up here." />}
+        {!mine.length && !certs.length && <Empty title="Nothing waiting for you" text="New requests from your college show up here." />}
+        {certs.length > 0 && (
+          <>
+            <SectionTitle>Certificate requests</SectionTitle>
+            <div className="grid g2">
+              {certs.map((r) => (
+                <div className="card" key={r.id}>
+                  <div className="row-between"><h3 style={{ fontSize: 22 }}>{r.type}</h3><Tag tone={ROLE_TONE[r.role]}>{ROLE_LABEL[r.role] || r.role}</Tag></div>
+                  <p className="dim small">{r.name} · {r.college} · asked {relDay(r.at).toLowerCase()}</p>
+                  {r.details && <p className="small" style={{ margin: '8px 0' }}>{r.details}</p>}
+                  <p className="tiny dim">The certificate is emailed to {r.email} when you approve.</p>
+                  <div className="row" style={{ marginTop: 12, gap: 8 }}>
+                    <button className="btn btn-sm" onClick={() => decideCert(r.id, 'approved', user.name)}>Approve and email</button>
+                    <button className="btn btn-sm btn-ghost" onClick={() => decideCert(r.id, 'declined', user.name)}>Decline</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         {recent.length > 0 && (
           <>
             <SectionTitle>Recently decided</SectionTitle>
@@ -172,29 +194,53 @@ export function Agreements() {
 
 /* ---------------- Spotlight banners ---------------- */
 export function SpotlightAdmin() {
-  const { state, addSpotlight, removeSpotlight, toast } = useApp();
+  const { addSpotlight, removeSpotlight, toast } = useApp();
+  const items = useSpotlightItems();
   const art = { purple: 'trophy-purple', yellow: 'ok-yellow', green: 'arrow-green', orange: 'ok-orange', ink: 'shapes-yellow' };
+  const [kind, setKind] = useState('Session');
+  const [photo, setPhoto] = useState([]);
+  const session = kind === 'Session';
+  const fields = session
+    ? [
+      { name: 'title', label: 'Session title', required: true, placeholder: 'Weekly Hang Session' },
+      { name: 'when', label: 'Date and time (IST)', type: 'datetime-local', required: true },
+      { name: 'zoom', label: 'Zoom meeting link', required: true, placeholder: 'https://zoom.us/j/…' },
+      { name: 'audience', label: 'Who sees it', type: 'select', options: ['Fellows and leaders', 'Everyone'], default: 'Fellows and leaders', required: true },
+      { name: 'sub', label: 'Extra line (optional)', placeholder: 'Bring a post for the Draft Room' },
+    ]
+    : [
+      { name: 'title', label: 'Title', required: true },
+      { name: 'sub', label: 'One line under the title', required: true },
+      { name: 'cta', label: 'Button text', required: true, default: 'See more' },
+      { name: 'href', label: 'Link (Instagram post, form or an in-app path like /events)', required: true, placeholder: 'https://instagram.com/p/…' },
+      { name: 'tone', label: 'Colour', type: 'select', options: ['purple', 'yellow', 'green', 'orange', 'ink'], default: 'purple', required: true },
+    ];
   return (
     <>
-      <PageHead title="Spotlight banners" sub="Banners pinned at the top of everyone’s Home. Event and session banners are added automatically from the events list." art="ok-purple" />
+      <PageHead title="Spotlight banners" sub="Banners pinned at the top of everyone’s Home. Pin an upcoming session with its Zoom link, or an announcement. Event and session banners from the events list are added automatically." art="ok-purple" />
       <div className="split">
-        <div className="card">
+        <div className="card stack">
+          <div className="field"><label htmlFor="sp-kind">Type</label><select id="sp-kind" className="select" value={kind} onChange={(e) => setKind(e.target.value)}>{['Session', 'MVPs of the month', 'Community standouts', 'Challenge of the month', 'Announcement'].map((k) => <option key={k}>{k}</option>)}</select></div>
           <Form
-            submitLabel="Pin banner"
-            fields={[
-              { name: 'kind', label: 'Type', type: 'select', required: true, options: ['MVPs of the month', 'Community standouts', 'Challenge of the month', 'Announcement'] },
-              { name: 'title', label: 'Title', required: true },
-              { name: 'sub', label: 'One line under the title', required: true },
-              { name: 'cta', label: 'Button text', required: true, default: 'See more' },
-              { name: 'href', label: 'Link (Instagram post, form or an in-app path like /events)', required: true, placeholder: 'https://instagram.com/p/…' },
-              { name: 'tone', label: 'Colour', type: 'select', required: true, options: ['purple', 'yellow', 'green', 'orange', 'ink'], default: 'purple' },
-            ]}
-            onSubmit={(v, reset) => { addSpotlight({ ...v, art: art[v.tone] }); toast('Banner pinned to Home'); reset(); }}
+            key={kind}
+            submitLabel={session ? 'Pin session' : 'Pin banner'}
+            fields={fields}
+            onSubmit={(v, reset) => {
+              if (session && !/^https?:\/\/\S+\.\S+/.test(v.zoom.trim())) { toast('The Zoom link must start with https://'); return; }
+              const base = { kind, title: v.title, sub: v.sub || '' };
+              addSpotlight(session
+                ? { ...base, when: new Date(v.when).toISOString(), zoom: v.zoom.trim(), audience: v.audience === 'Everyone' ? 'everyone' : 'leaders', tone: 'purple', photo: photo[0] || '', op: 'add' }
+                : { ...base, cta: v.cta, href: v.href, tone: v.tone, art: art[v.tone], op: 'add' });
+              toast(session ? 'Session pinned to Home' : 'Banner pinned to Home');
+              setPhoto([]); reset();
+            }}
+            footer={session ? <span className="tiny dim">Photo below is optional. Without one, the Under25 mascot is used.</span> : null}
           />
+          {session && <div className="field"><span className="label">Banner photo (optional, one JPG)</span><PhotoPicker value={photo} onChange={setPhoto} max={420} quality={0.6} label="Add photo" hint="Shrunk to a small size. Leave empty to use the default mascot." /></div>}
         </div>
         <div className="card"><h3>Pinned now</h3>
-          {state.spotlight.map((b) => <div className="list-row" key={b.id}><span className={`avatar tone-${b.tone === 'ink' ? 'green' : b.tone}`} style={{ color: b.tone === 'purple' || b.tone === 'green' ? 'var(--white)' : 'var(--ink)' }}><Icon name="Sparkles" size={18} /></span><div className="grow"><b>{b.title}</b><p className="dim small">{b.kind}</p></div><button className="btn btn-icon" style={{ width: 34, height: 34 }} aria-label={`Remove ${b.title}`} onClick={() => removeSpotlight(b.id)}><Icon name="X" size={16} /></button></div>)}
-          {!state.spotlight.length && <p className="dim">Nothing pinned.</p>}
+          {items.map((b) => <div className="list-row" key={b.id}><span className={`avatar tone-${b.tone === 'ink' ? 'green' : b.tone || 'purple'}`} style={{ color: b.tone === 'purple' || b.tone === 'green' || !b.tone ? 'var(--white)' : 'var(--ink)' }}><Icon name={b.kind === 'Session' ? 'Video' : 'Sparkles'} size={18} /></span><div className="grow"><b>{b.title}</b><p className="dim small">{b.kind}{b.when ? ` · ${fmtFull(b.when)}` : ''}{b.audience === 'leaders' ? ' · Fellows and leaders' : ''}</p></div><button className="btn btn-icon" style={{ width: 34, height: 34 }} aria-label={`Remove ${b.title}`} onClick={() => removeSpotlight(b.id)}><Icon name="X" size={16} /></button></div>)}
+          {!items.length && <p className="dim">Nothing pinned.</p>}
         </div>
       </div>
     </>

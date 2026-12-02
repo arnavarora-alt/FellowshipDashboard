@@ -3,16 +3,16 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { ROLES, ROLE_ORDER, USERS } from '../data/roles';
 import { useApp } from '../store/AppState';
-import { ART, logo, mascot } from '../lib/assets';
+import { ART, logo, mascot, PHOTOS } from '../lib/assets';
 import Icon from '../components/Icon';
 
-function Layer({ sx, sy, depth, className, src, rot = 0, tilt = 10 }) {
+function Layer({ sx, sy, depth, className, src, rot = 0, tilt = 10, frame }) {
   const x = useTransform(sx, [-0.5, 0.5], [-depth, depth]);
   const y = useTransform(sy, [-0.5, 0.5], [-depth, depth]);
   const ry = useTransform(sx, [-0.5, 0.5], [-tilt, tilt]);
   const rx = useTransform(sy, [-0.5, 0.5], [tilt, -tilt]);
   return (
-    <motion.div className={`layer ${className}`} style={{ x, y, rotateX: rx, rotateY: ry, rotateZ: rot }}>
+    <motion.div className={`layer ${className} ${frame ? 'photoframe' : ''}`} style={{ x, y, rotateX: rx, rotateY: ry, rotateZ: rot }}>
       <img className="sticker" src={src} alt="" draggable="false" />
     </motion.div>
   );
@@ -37,6 +37,8 @@ export function Scene() {
       <Layer sx={sx} sy={sy} depth={70} tilt={8} rot={12} className="l-b" src={ART['trophy-purple']} />
       <Layer sx={sx} sy={sy} depth={110} tilt={8} rot={-6} className="l-c" src={ART['shapes-green']} />
       <Layer sx={sx} sy={sy} depth={60} tilt={8} rot={8} className="l-d" src={ART['arrow-green']} />
+      <Layer sx={sx} sy={sy} depth={34} tilt={6} rot={5} className="l-p1" src={PHOTOS.group} frame />
+      <Layer sx={sx} sy={sy} depth={80} tilt={6} rot={-7} className="l-p2" src={PHOTOS.chat} frame />
     </div>
   );
 }

@@ -79,7 +79,7 @@ open Instagram, and a coloured, clickable What's new.
 ## Events and forms
 
 - **RSVPs.** On-ground events: only community members RSVP. Digital sessions (Weekly Hang Session, Draft Room, Townhall, Academy):
-  everyone RSVPs on Google Calendar. City meetups and the talent hunt: RSVP in the app.
+  everyone RSVPs on Google Calendar. City meetups: RSVP in the app.
 - **Executed events.** Fellows and Heads of Operations mark an on-ground event executed with attendees, a description, a Drive
   link to all the photos, an Instagram post link and one small cover JPG. It only counts as executed once that report is filed.
 - **No photo uploads.** Photos are not stored on the dashboard. Teams share Drive links (all collected in the admin *Drive links sheet*,
@@ -96,10 +96,17 @@ Form definitions live in `src/data/forms.js`.
 
 ## Google Sheet backend
 
-Forms can be saved to a Google Sheet so admins receive them from every browser: Need help? notes, event listings and reports,
-summit requests, insight forms, nominations, sign-up requests, club page logins and Campus Agreement links. Setup takes about 10 minutes and is
-in [`backend/README.md`](backend/README.md). Until it is connected, forms stay in the browser they were sent from.
-Approvals, accounts, RSVPs and tasks are still per browser (details in that README).
+Every form is saved to a Google Sheet (one tab per form type) so admins receive them from any browser. The same script reads the
+fellowship application Google Form into the admin *Applications* page, stores CVs from *Work with Under25* in a private Drive folder, and
+serves the public `spotlight` tab so banners and Sessions (with a Zoom link) pinned by an admin show for everyone. Setup is in
+[`backend/README.md`](backend/README.md); the live endpoint is configured in `.env`. Approvals, accounts, RSVPs and tasks are
+still per browser (details in that README).
+
+## Community extras
+
+- **Work with Under25** (everyone except admin): preferred role, a short note and a CV (PDF or Word) or Drive link.
+- **Certificates** (everyone): request one, an admin team member or Fellow approves it, then it is emailed (demo mailbox for now).
+- **Perform and volunteer** for the core team and community. Community photos are used across Login, briefings and Home.
 
 ## Access rules
 

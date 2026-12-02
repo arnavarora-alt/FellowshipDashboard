@@ -13,7 +13,8 @@ import { APP_EVENTS_URL, instagramUrl } from '../data/links';
 import { CAMPUS_FEED, EVENT_SERIES, FOLLOWER_SERIES, HEALTH, HYGIENE, PARTNERS, PEOPLE, RECENT_PHOTOS, UPDATES } from '../data/mock';
 import { greeting, fmtDate, fmtFull, monthDay, relDay } from '../lib/utils';
 import { userTasks } from '../lib/tasks';
-import { mascot, ART } from '../lib/assets';
+import { mascot, ART, PHOTOS } from '../lib/assets';
+import { CommunityMoments } from '../components/Moments';
 
 const TONES = ['yellow', 'orange', 'purple', 'green'];
 
@@ -22,7 +23,7 @@ const QUICK = {
   hoc: [['ClipboardCheck', 'Hygiene check', 'Eight things every page needs', '/hygiene'], ['Lightbulb', 'Ideas bank', 'Ready-to-shoot ideas', '/contentideas'], ['CalendarRange', 'Content calendar', 'Festivals and milestones', '/contentcal'], ['UserPlus', 'Assign a task', 'Delegate to your content team', '/assigntask']],
   hoo: [['Sparkles', 'Event ideas', 'Easy to run, easy to film', '/eventideas'], ['CalendarRange', 'Event calendar', 'Festivals and milestones', '/eventcal'], ['CalendarPlus', 'List an event', 'The event listing form', '/listevent'], ['UserPlus', 'Assign a task', 'Delegate to your ops team', '/assigntask']],
   core: [['ListChecks', 'My tasks', 'Your first task is waiting', '/tasks'], ['MapPin', 'City meetups', 'Meet other campuses', '/events?type=City%20meetup'], ['PencilRuler', 'Plan an event', 'Pitch it to your Head of Operations', '/planevent'], ['Swords', 'Challenges', 'Earn points with your team', '/challenges']],
-  community: [['Ticket', 'Upcoming events', 'RSVP in a tap', '/events'], ['DoorOpen', 'Join the core team', 'Nine lead roles are open', '/join'], ['Mic', 'Talent hunt', 'Watch live or perform', '/talenthunt'], ['MessageSquarePlus', 'Suggestions', 'Tell us what to build', '/suggestions']],
+  community: [['Ticket', 'Upcoming events', 'RSVP in a tap', '/events'], ['DoorOpen', 'Join the core team', 'Nine lead roles are open', '/join'], ['Handshake', 'Work with Under25', 'Share your CV and preferred role', '/workwithus'], ['MessageSquarePlus', 'Suggestions', 'Tell us what to build', '/suggestions']],
   admin: [['Database', 'Full database', 'Search every member', '/database'], ['UserCheck', 'Applications', 'Accept, reject, interview', '/applications'], ['Inbox', 'Form submissions', 'Everything filled on the site', '/submissions'], ['CalendarClock', 'Team calls', 'Schedule and track', '/calls']],
 };
 
@@ -146,7 +147,7 @@ export function CampusActivity({ college }) {
         <div className="grid g4">
           {fresh.map((p) => (
             <a className={`photo-tile tone-${p.tone}`} key={p.id} href={p.instagram} target="_blank" rel="noreferrer noopener" aria-label={`${p.title}, ${p.college}. Opens Instagram`}>
-              {p.cover ? <img className="cover" src={p.cover} alt="" /> : <img src={ART[p.art]} alt="" />}
+              {p.cover ? <img className="cover" src={p.cover} alt="" /> : p.photo ? <img className="ph" src={PHOTOS[p.photo]} alt="" loading="lazy" /> : <img src={ART[p.art]} alt="" />}
               <span className="ig"><Icon name="Instagram" size={16} /></span>
               <div className="cap"><b>{p.title}</b>{p.college} · {relDay(p.when).toLowerCase()}</div>
             </a>
@@ -231,6 +232,8 @@ export default function Home() {
           <div className="card tint-butter"><div className="card-head"><h3>Events held and planned</h3></div><Bars data={EVENT_SERIES.map((e) => e.held || e.plan)} labels={EVENT_SERIES.map((e) => e.m)} /></div>
         </div>
       )}
+
+      <CommunityMoments count={user.role === 'community' ? 8 : 6} />
 
       <CampusActivity college={user.college} />
 

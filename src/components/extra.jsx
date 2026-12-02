@@ -16,14 +16,14 @@ export function CampusTag({ college, small = true }) {
 }
 
 /* Photo picker: shrinks images and returns data URLs */
-export function PhotoPicker({ value = [], onChange, count = 1, label = 'Choose photo', hint, max = 320 }) {
+export function PhotoPicker({ value = [], onChange, count = 1, label = 'Choose photo', hint, max = 320, quality = 0.7 }) {
   const ref = useRef(null);
   const [err, setErr] = useState('');
   const pick = async (files) => {
     setErr('');
     try {
       const list = [...files].slice(0, count);
-      const out = await Promise.all(list.map((f) => readImage(f, max, 0.7)));
+      const out = await Promise.all(list.map((f) => readImage(f, max, quality)));
       onChange(count > 1 ? [...value, ...out].slice(0, count) : out);
     } catch (e) { setErr(e.message); }
   };

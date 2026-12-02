@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { BRIEFINGS, ROLES } from '../data/roles';
-import { ART, logo, mascot } from '../lib/assets';
+import { ART, logo, mascot, PHOTOS } from '../lib/assets';
 import Icon from '../components/Icon';
 
 const HOLD_MS = 1100;
@@ -145,6 +145,7 @@ export default function RoleIntro({ user, onDone }) {
 
   return (
     <div className="intro" data-role={user.role} role="dialog" aria-modal="true" aria-label="Role briefing">
+      <div className="intro-photo" style={{ backgroundImage: `url(${PHOTOS[{ fellow: 'cheer', hoc: 'mic', hoo: 'speaker', core: 'cards', community: 'group', admin: 'wall' }[user.role] || 'group']})` }} aria-hidden="true" />
       {[8, 30, 58, 82].map((l, i) => <i key={l} className="intro-slash" style={{ left: `${l}%`, opacity: 0.07 + i * 0.03 }} />)}
       <div className="intro-top">
         <img src={logo} alt="Under25" width="44" height="44" />

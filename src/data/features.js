@@ -42,7 +42,7 @@ const rows = [
   ['events', '/events', 'Upcoming events', 'CalendarDays', 'today', all, 'Events and digital sessions'],
   ['tasks', '/tasks', 'Tasks and deadlines', 'ListChecks', 'today', lead, 'Your tasks and everything that is due'],
   ['assigntask', '/assigntask', 'Assign task', 'UserPlus', 'today', 'FCO', 'Hand a task to someone on your team'],
-  ['approvals', '/approvals', 'Sign-up approvals', 'UserCheck', 'today', 'FCO', 'Approve people joining your club'],
+  ['approvals', '/approvals', 'Approvals', 'UserCheck', 'today', 'FCO', 'Sign-ups and certificate requests'],
 
   ['contentideas', '/contentideas', 'Content ideas bank', 'Lightbulb', 'content', 'C', 'Next content ideas, ready to shoot'],
   ['contentcal', '/contentcal', 'Content calendar', 'CalendarRange', 'content', 'C', 'Festivals, milestones and posting plan'],
@@ -70,10 +70,10 @@ const rows = [
   ['qna', '/qna', 'QnA', 'MessageCircleQuestion', 'learn', 'F', 'Ask and answer'],
 
   ['join', '/join', 'Join the core team', 'DoorOpen', 'involve', 'MT', 'Apply for a lead role'],
-  ['involve', '/involve', 'Perform, volunteer, work with us', 'Handshake', 'involve', 'MT', 'Ways to take part'],
-  ['talenthunt', '/talenthunt', 'Student talent hunt', 'Mic', 'involve', 'COTM', 'Live overview'],
+  ['involve', '/involve', 'Perform and volunteer', 'Mic', 'involve', 'MT', 'Perform at an event or volunteer'],
+  ['workwithus', '/workwithus', 'Work with Under25', 'Briefcase', 'involve', all, 'Share your CV and preferred role', { noAdmin: true }],
   ['suggestions', '/suggestions', 'Suggestions', 'MessageSquarePlus', 'involve', all, 'Tell us what to build next', { groupBy: { fellow: 'support' } }],
-  ['certificates', '/certificates', 'Certificates', 'Award', 'involve', 'COTM', 'Download what you have earned'],
+  ['certificates', '/certificates', 'Certificates', 'Award', 'involve', all, 'Request a certificate. It is emailed once approved'],
 
   ['help', '/help', 'Need help?', 'LifeBuoy', 'support', lead, 'The Under25 Care team'],
 
@@ -104,7 +104,7 @@ export const FEATURES = rows.map(([key, path, label, icon, group, codes, blurb, 
   hidden: !!opts.hidden,
   needs: opts.needs || null,
   groupBy: { admin: group === 'admin' ? 'admin' : undefined, ...(opts.groupBy || {}) },
-  roles: ['admin', ...[...codes].map((c) => R[c])],
+  roles: [...(opts.noAdmin ? [] : ['admin']), ...[...codes].map((c) => R[c])],
 }));
 // admin sees the approvals page under Admin tools
 FEATURES.find((f) => f.key === 'approvals').groupBy.admin = 'admin';

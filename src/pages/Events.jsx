@@ -6,8 +6,9 @@ import { RsvpAction, canRsvpInApp } from '../components/Rsvp';
 import { CampusTag, PhotoPicker } from '../components/extra';
 import { EVENT_FORM, EXECUTED_FORM } from '../data/forms';
 import { canAccess, featureByPath } from '../data/features';
+import { PhotoStrip } from '../components/Moments';
 import { useApp, allEvents } from '../store/AppState';
-import { CITIES, EVENTS, TALENT, UPDATES } from '../data/mock';
+import { CITIES, EVENTS, UPDATES } from '../data/mock';
 import { fmtFull, fmtDate, monthDay, relDay } from '../lib/utils';
 
 export function Updates() {
@@ -20,6 +21,7 @@ export function Updates() {
   return (
     <>
       <PageHead title="What’s new" sub="Community updates from Under25 and your campus, newest first. Tap one to jump to it." art="arrow-yellow" />
+      <PhotoStrip keys={['group', 'hands', 'letters']} />
       <Chips options={tags} value={tag} onChange={setTag} />
       <div className="grid g2" style={{ marginTop: 18 }}>
         {list.map((u, i) => (
@@ -81,7 +83,7 @@ export function EventCard({ e }) {
         <div className="event-date"><b>{md.d}</b><span>{md.m}</span></div>
         <div className="grow">
           <div className="row" style={{ gap: 8, marginBottom: 6 }}>
-            <Tag tone={e.type === 'City meetup' ? 'orange' : e.type === 'On-ground' ? 'yellow' : e.type === 'Talent hunt' ? 'purple' : ''}>{e.digital ? 'Digital session' : e.type}</Tag>
+            <Tag tone={e.type === 'City meetup' ? 'orange' : e.type === 'On-ground' ? 'yellow' : ''}>{e.digital ? 'Digital session' : e.type}</Tag>
             {e.leaders && <Tag tone="soft">Leaders only</Tag>}
             {e.status && <Tag>{e.status}</Tag>}
             {report && <Tag tone="green"><Icon name="Check" size={12} /> Executed</Tag>}
@@ -129,6 +131,7 @@ export function UpcomingEvents() {
   return (
     <>
       <PageHead title="Upcoming events" sub={user.role === 'community' ? 'RSVP to on-ground events here. Digital sessions open in Google Calendar.' : 'On-ground events are RSVP’d by community members. Digital sessions open in Google Calendar.'} art="arrow-green" />
+      <PhotoStrip keys={['circle', 'crowd', 'mic']} />
       <div className="stack">
         {owner && pending.length > 0 && (
           <>
@@ -235,39 +238,6 @@ export function PlanEvent() {
         <div className="card">
           <h3>Your pitches</h3>
           {mine.length ? mine.map((p) => <div className="list-row" key={p.id}><div className="grow"><b>{p.data.title}</b><p className="dim small">{fmtDate(p.at)} · {p.data.kind}</p></div><Tag tone="yellow">With HoO</Tag></div>) : <p className="dim">Nothing pitched yet. Your first idea does not need to be perfect.</p>}
-        </div>
-      </div>
-    </>
-  );
-}
-
-export function TalentHunt() {
-  const { flag, toggle } = useApp();
-  const stageIx = TALENT.stages.findIndex((s) => s.startsWith(TALENT.stage));
-  const rows = useMemo(() => TALENT.board.map((b) => ({ ...b, v: b.votes + (flag(`vote:${b.name}`) ? 1 : 0) })).sort((a, b) => b.v - a.v), [flag]);
-  return (
-    <>
-      <PageHead title="Student talent hunt" sub="A phygital hunt across campuses. First round in December, main stage in January." art="ok-purple" />
-      <div className="stack">
-        <div className="card"><div className="grid g4">{TALENT.stats.map(([l, v]) => <Stat key={l} label={l} value={v} count={false} />)}</div></div>
-        <div className="card">
-          <div className="card-head"><h3>Where we are</h3><Tag tone="orange"><span className="dot orange" /> Live</Tag></div>
-          <div className="timeline">
-            {TALENT.stages.map((s, i) => (
-              <div key={s} className={`tl-item ${i < stageIx ? 'done' : i === stageIx ? 'now' : ''}`}><span className="tl-dot">{i < stageIx && <Icon name="Check" size={12} strokeWidth={3.5} />}</span><b>{s}</b></div>
-            ))}
-          </div>
-        </div>
-        <SectionTitle>Crowd favourites</SectionTitle>
-        <div className="card">
-          {rows.map((r, i) => (
-            <div className="list-row" key={r.name}>
-              <b className="display" style={{ fontSize: 34, width: 38 }}>{i + 1}</b>
-              <div className="grow"><b>{r.name}</b><p className="dim small">{r.kind} · {r.college}</p></div>
-              <span className="num dim">{r.v} votes</span>
-              <button className={`btn btn-sm ${flag(`vote:${r.name}`) ? 'btn-soft' : ''}`} onClick={() => toggle(`vote:${r.name}`)} aria-pressed={flag(`vote:${r.name}`)}><Icon name="Heart" size={16} /> {flag(`vote:${r.name}`) ? 'Voted' : 'Vote'}</button>
-            </div>
-          ))}
         </div>
       </div>
     </>

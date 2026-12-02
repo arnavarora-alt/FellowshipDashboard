@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CampusTag } from '../components/extra';
 import { SheetBar, mergeById, useSheet } from '../components/SheetBar';
+import { adminKey, readApplications } from '../lib/sheet';
+import { APPLICATION_FORM_URL } from '../data/links';
 import { useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { Avatar, Bars, Chips, DataTable, Empty, ExtLink, Form, Modal, PageHead, Progress, SearchBox, SectionTitle, Stat, Tabs, Tag, Tilt } from '../components/ui';
@@ -44,35 +46,90 @@ export function Database() {
   );
 }
 
+const pickAns = (a = {}, re) => { const k = Object.keys(a).find((x) => re.test(x)); return k ? a[k] : ''; };
+const fromResponse = (r) => ({
+  id: r.id, at: r.at, name: pickAns(r.answers, /full name/i), college: pickAns(r.answers, /college name/i), city: pickAns(r.answers, /city of your college/i), state: pickAns(r.answers, /state of your college/i),
+  year: pickAns(r.answers, /what year/i), email: pickAns(r.answers, /email address/i) || r.email, phone: pickAns(r.answers, /contact number/i), instagram: pickAns(r.answers, /instagram handle/i),
+  role: pickAns(r.answers, /current role on campus/i), why: pickAns(r.answers, /why do you want/i), answers: r.answers, fromForm: true,
+});
+
 export function Applications() {
   const { state, setApplication, addCall, toast } = useApp();
-  const [stage, setStage] = useState('');
+  const sheet = useSheet(['application-decision']);
+  const [live, setLive] = useState({ loading: false, error: '', total: 0, rows: [] });
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('');
+  const [view, setView] = useState(null);
   const [iv, setIv] = useState(null);
-  const list = state.applications.filter((a) => !stage || a.stage === stage);
-  const pending = state.applications.filter((a) => a.status === 'pending').length;
+
+  useEffect(() => {
+    if (!sheet.on || !sheet.key) return undefined;
+    let alive = true;
+    const load = async () => {
+      setLive((s) => ({ ...s, loading: true, error: '' }));
+      try {
+        const j = await readApplications(adminKey.get());
+        if (alive) setLive({ loading: false, error: '', total: j.total, rows: j.responses.map(fromResponse) });
+      } catch (e) { if (alive) setLive((s) => ({ ...s, loading: false, error: e.message })); }
+    };
+    load();
+    const t = setInterval(load, 60000);
+    return () => { alive = false; clearInterval(t); };
+  }, [sheet.on, sheet.key]);
+
+  // decisions: from the sheet (everyone's) overridden by this browser's latest
+  const decided = useMemo(() => {
+    const m = {};
+    (sheet.rows['application-decision'] || []).forEach((r) => { m[r.id] = { status: r.status || m[r.id]?.status, stage: r.stage || m[r.id]?.stage }; });
+    state.applications.forEach((a) => { if (a.status && a.status !== 'pending') m[a.id] = { ...(m[a.id] || {}), status: a.status }; if (a.stage) m[a.id] = { ...(m[a.id] || {}), stage: a.stage }; });
+    return m;
+  }, [sheet.rows, state.applications]);
+
+  const demo = state.applications.map((a) => ({ id: a.id, at: new Date().toISOString(), name: a.name, college: a.college, city: a.city, year: a.year, why: a.note, answers: { Score: String(a.score), Stage: a.stage, Note: a.note }, demo: true, status: a.status }));
+  const base = live.rows.length ? live.rows : demo;
+  const rows = base.map((r) => ({ ...r, status: decided[r.id]?.status || r.status || 'pending', stage: decided[r.id]?.stage || '' }))
+    .filter((r) => (!status || r.status === status) && (!q || `${r.name} ${r.college} ${r.city} ${r.email || ''} ${r.state || ''}`.toLowerCase().includes(q.toLowerCase())))
+    .sort((a, b) => new Date(b.at) - new Date(a.at));
+  const count = (s) => base.filter((r) => (decided[r.id]?.status || r.status || 'pending') === s).length;
+  const decide = (r, st) => { setApplication(r.id, { status: st, college: r.college, applicant: r.name }); toast(st === 'accepted' ? `${r.name} accepted` : `${r.name} rejected. Send a warm no.`); setView(null); };
+
+  const cols = [
+    { key: 'at', label: 'Applied', render: (r) => (r.demo ? '' : fmtDate(r.at)) }, { key: 'name', label: 'Name' }, { key: 'college', label: 'College' }, { key: 'city', label: 'City' }, { key: 'year', label: 'Year' },
+    { key: 'status', label: 'Status', render: (r) => <Tag tone={r.status === 'accepted' ? 'green' : r.status === 'rejected' ? 'orange' : 'yellow'}>{r.status === 'pending' ? (r.stage || 'New') : r.status}</Tag> },
+    { key: 'id', label: '', noCsv: true, render: (r) => <button className="btn btn-sm btn-ghost" onClick={() => setView(r)}>Open</button> },
+  ];
   return (
     <>
-      <PageHead title="Fellowship applications" sub="Accept, reject or set up an interview. Use the same criteria sheet for every panelist." art="ok-yellow" />
+      <PageHead title="Fellowship applications" sub="Responses from the Under25 Campus Fellowship 2026-27 application form. Accept, reject or set up an interview." art="ok-yellow" />
       <div className="stack">
-        <div className="card"><div className="grid g4"><Stat label="Waiting" value={pending} /><Stat label="Accepted" value={state.applications.filter((a) => a.status === 'accepted').length} /><Stat label="Rejected" value={state.applications.filter((a) => a.status === 'rejected').length} /><Stat label="Interviews booked" value={state.calls.filter((c) => c.kind === 'Interview').length} /></div></div>
-        <Chips options={['New', 'GD', 'Interview']} value={stage} onChange={setStage} />
-        <div className="grid g2">
-          {list.map((a) => (
-            <Tilt key={a.id} max={3} glare={false}>
-              <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}><Avatar name={a.name} size="lg" />
-                <div className="grow"><div className="row-between"><h3 style={{ fontSize: 22 }}>{a.name}</h3><Tag tone={a.status === 'accepted' ? 'green' : a.status === 'rejected' ? 'orange' : 'yellow'}>{a.status === 'pending' ? a.stage : a.status}</Tag></div>
-                  <p className="dim small">{a.college}, {a.city} · {a.year} year · score {a.score}</p><p className="small" style={{ margin: '8px 0 12px' }}>{a.note}</p>
-                  <div className="row" style={{ gap: 6 }}>
-                    <button className="btn btn-sm" disabled={a.status === 'accepted'} onClick={() => { setApplication(a.id, { status: 'accepted' }); toast(`${a.name} accepted`); }}>Accept</button>
-                    <button className="btn btn-sm btn-ghost" disabled={a.status === 'rejected'} onClick={() => { setApplication(a.id, { status: 'rejected' }); toast(`${a.name} rejected. Send a warm no.`); }}>Reject</button>
-                    <button className="btn btn-sm btn-soft" onClick={() => setIv(a)}>Interview</button>
-                  </div></div></div>
-            </Tilt>
-          ))}
+        <SheetBar sheet={sheet} />
+        {live.error && <div className="callout warn"><Icon name="TriangleAlert" /><p className="small">{live.error}. Check that the script owner can open the application form.</p></div>}
+        {!live.rows.length && !live.loading && <div className="callout"><Icon name="Info" /><p className="small"><b>Showing demo applicants.</b> Connect the Google Sheet and unlock it with the admin key to load the real responses from the application form.</p></div>}
+        <div className="row-between">
+          <div className="row"><a className="btn btn-sm" href={APPLICATION_FORM_URL} target="_blank" rel="noreferrer noopener"><Icon name="ExternalLink" size={14} /> Open the application form</a><button className="btn btn-sm btn-ghost" onClick={() => { navigator.clipboard?.writeText(APPLICATION_FORM_URL); toast('Application form link copied'); }}><Icon name="Copy" size={14} /> Copy link</button></div>
+          {live.loading && <span className="small dim">Loading applications…</span>}
         </div>
+        <div className="card"><div className="grid g4"><Stat label={live.rows.length ? 'Responses' : 'Applicants'} value={live.total || base.length} /><Stat label="Waiting" value={count('pending')} /><Stat label="Accepted" value={count('accepted')} /><Stat label="Rejected" value={count('rejected')} /></div></div>
+        <div className="row-between"><div style={{ flex: '1 1 280px', maxWidth: 420 }}><SearchBox value={q} onChange={setQ} placeholder="Search name, college, city, email" /></div><Chips all="All" options={['pending', 'accepted', 'rejected']} value={status} onChange={setStatus} /></div>
+        <DataTable rows={rows} cols={cols} csv="fellowship-applications.csv" pageSize={12} empty="No applications match." />
       </div>
+      <Modal open={!!view} onClose={() => setView(null)} title={view?.name || ''} wide>
+        {view && (
+          <div className="stack">
+            <div className="row" style={{ gap: 8 }}><Tag tone="soft">{view.college}</Tag>{view.city && <Tag>{view.city}</Tag>}{view.year && <Tag>{view.year}</Tag>}</div>
+            <div className="stack-sm" style={{ maxHeight: '48vh', overflowY: 'auto' }}>
+              {Object.entries(view.answers || {}).filter(([, v]) => String(v).trim()).map(([k, v]) => <div key={k}><p className="tiny dim">{k}</p><p style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>{String(v)}</p></div>)}
+            </div>
+            <div className="row">
+              <button className="btn" disabled={view.status === 'accepted'} onClick={() => decide(view, 'accepted')}>Accept</button>
+              <button className="btn btn-ghost" disabled={view.status === 'rejected'} onClick={() => decide(view, 'rejected')}>Reject</button>
+              <button className="btn btn-soft" onClick={() => { setIv(view); setView(null); }}>Interview</button>
+            </div>
+          </div>
+        )}
+      </Modal>
       <Modal open={!!iv} onClose={() => setIv(null)} title={`Interview ${iv?.name || ''}`}>
-        <Form submitLabel="Schedule interview" fields={[{ name: 'when', label: 'Date and time', type: 'datetime-local', required: true }, { name: 'panel', label: 'Panel', placeholder: 'Names on the panel' }, { name: 'link', label: 'Meeting link', placeholder: 'https://' }]} onSubmit={(v) => { addCall({ kind: 'Interview', title: `Interview: ${iv.name}`, when: new Date(v.when).toISOString(), link: v.link, who: iv.college }); setApplication(iv.id, { stage: 'Interview' }); toast('Interview scheduled'); setIv(null); }} />
+        <Form submitLabel="Schedule interview" fields={[{ name: 'when', label: 'Date and time', type: 'datetime-local', required: true }, { name: 'panel', label: 'Panel', placeholder: 'Names on the panel' }, { name: 'link', label: 'Meeting link', placeholder: 'https://' }]} onSubmit={(v) => { addCall({ kind: 'Interview', title: `Interview: ${iv.name}`, when: new Date(v.when).toISOString(), link: v.link, who: iv.college }); setApplication(iv.id, { stage: 'Interview', college: iv.college, applicant: iv.name }); toast('Interview scheduled'); setIv(null); }} />
       </Modal>
     </>
   );
@@ -109,7 +166,7 @@ export function AdminEvents() {
         {tab === 'all' && <DataTable rows={rows} csv="events-rsvp.csv" cols={[{ key: 'title', label: 'Event' }, { key: 'type', label: 'Type' }, { key: 'city', label: 'City' }, { key: 'when', label: 'When', render: (r) => fmtFull(r.when) }, { key: 'rsvp', label: 'RSVPs', render: (r) => (r.digital ? <span className="dim small">Google Calendar</span> : <span className="num">{r.rsvp} / {r.cap}</span>) }, { key: 'fill', label: 'Fill', noCsv: true, render: (r) => (r.digital ? null : <div style={{ width: 90 }}><Progress value={r.rsvp} max={r.cap} /></div>) }]} />}
         {tab === 'assign' && (
           <div className="split">
-            <div className="card"><Form submitLabel="Assign event" fields={[{ name: 'event', label: 'Event to run', type: 'select', options: ['City meetup', 'Student talent hunt round', 'Academy session screening', 'Brand activation', 'Campus visit'], required: true }, { name: 'college', label: 'College', type: 'select', options: [...new Set(PEOPLE.map((p) => p.college))], required: true }, { name: 'date', label: 'Target date', type: 'date', required: true }, { name: 'note', label: 'Note', type: 'textarea' }]} onSubmit={(v, reset) => { addEventAssign(v); toast(`Assigned to ${v.college}`); reset(); }} /></div>
+            <div className="card"><Form submitLabel="Assign event" fields={[{ name: 'event', label: 'Event to run', type: 'select', options: ['City meetup', 'Academy session screening', 'Brand activation', 'Campus visit'], required: true }, { name: 'college', label: 'College', type: 'select', options: [...new Set(PEOPLE.map((p) => p.college))], required: true }, { name: 'date', label: 'Target date', type: 'date', required: true }, { name: 'note', label: 'Note', type: 'textarea' }]} onSubmit={(v, reset) => { addEventAssign(v); toast(`Assigned to ${v.college}`); reset(); }} /></div>
             <div className="card"><h3>Assigned</h3>{state.eventAssign.length ? state.eventAssign.map((a) => <div className="list-row" key={a.id}><div className="grow"><b>{a.event}</b><p className="dim small">{a.college} · {fmtDate(a.date)}</p></div></div>) : <p className="dim">Nothing assigned yet.</p>}</div>
           </div>
         )}
